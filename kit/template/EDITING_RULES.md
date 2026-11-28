@@ -47,14 +47,14 @@ Moving between these three planes means something. Film → board says "now look
 | 8 | Type | `BigSerif`, `Highlight`, `QuoteText`, `ListWords`, `GhostTitle`, `LabelTape` (`layers/Type.tsx`) | The one word to remember. **HOUSE:** `Highlight` (the red bar) only for a real quote from a person or document, in quote marks |
 | 9 | Camera | `Camera` (`layers/Stage.tsx`) | Slow drift over a board (scale 0.95-1.12, at most 3 % per second); prints never move on their own once they land |
 | 10 | Transition | `Enter` kinds + `BURNS` (`Main.tsx`) | Between scenes (sec. 5) |
-| 11 | Skin | `Grain`, `Dust`, `Vignette` (`overlays/`) | Always on, every frame (makes film and paper one printed object) |
+| 11 | Old-film skin | `F old` / `PhotoPrint film={{..., old: true}}` (grain, dust, dark edges) | **HOUSE:** only on OLD archive film (shot on film, before ~1990). Never on new footage, photos, maps, charts or cards (producer 2026-11-28) |
 
 **HOUSE, banned (validate.py errors):** `MapBlinds` (the red-line map on blinds), `TitleCard`, `Epigraph`,
 `Flash` (white flash), `Ribbon` (light-leak ribbons).
 
 ## 3. Choosing the picture (decision order)
 
-1. **Was the moment filmed?** → `F`. Real archive film from the narration's era always comes first.
+1. **Was the moment filmed?** → `F`. Real archive film from the narration's era always comes first. Old film gets `old`: `<F src="s3_1938_rally.mp4" start={4} old />`; new footage plays clean.
 2. **Is a person, place or object named?** → `PhotoPrint` (real photo) with the person's name strip **on the spoken
    name** (every named person on screen gets one; `sub` = country or role), hung under that person's photo:
    `names={[{text: 'Col. Eli Lilly', sub: 'grandfather · founder', at: 359.62, fx: 0.79}]}`.

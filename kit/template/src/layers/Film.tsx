@@ -5,6 +5,7 @@ import React from 'react';
 import {AbsoluteFill, Img, OffthreadVideo, interpolate, staticFile} from 'remotion';
 import {useScene} from '../lib/scene';
 
+import {Dust, Grain, Vignette} from '../overlays';
 export type Grade = 'bw' | 'sepia' | 'warm' | 'blue' | 'none';
 
 export const GRADE: Record<Grade, string> = {
@@ -31,9 +32,10 @@ export type FilmProps = {
   grade?: Grade; // ignored on film (see FILM_LOOK); prints and photos still use it
   rate?: number;
   drift?: boolean; // very slow push, never a punch-in
+  old?: boolean; // HOUSE: true only for OLD archive film (shot on film, before ~1990): grain, dust, dark edges. New footage stays clean
 };
 
-export const Film: React.FC<FilmProps> = ({src, start, fit = 'fill', focusY = 50, focusX = 50, zoom = 1, rate = 1, drift = true}) => {
+export const Film: React.FC<FilmProps> = ({src, start, fit = 'fill', focusY = 50, focusX = 50, zoom = 1, rate = 1, drift = true, old = false}) => {
   const {frame, durFrames} = useScene();
   const push = drift ? interpolate(frame, [0, durFrames], [1, 1.035]) : 1;
   const video = (style: React.CSSProperties) => (
@@ -65,6 +67,8 @@ export const Film: React.FC<FilmProps> = ({src, start, fit = 'fill', focusY = 50
           transformOrigin: `${focusX}% ${focusY}%`,
         })
       )}
+      {/* HOUSE (producer 2026-11-28): the old-film skin is only on OLD film, never on new footage, photos, maps, charts or cards */}
+      {old ? <><Vignette /><Grain /><Dust /></> : null}
     </AbsoluteFill>
   );
 };
@@ -96,7 +100,6 @@ export const FullPhoto: React.FC<{src: string; grade?: Grade; focusX?: number; f
           transformOrigin: `${focusX}% ${focusY}%`,
         }}
       />
-      <EdgeSoftness />
     </AbsoluteFill>
   );
 };

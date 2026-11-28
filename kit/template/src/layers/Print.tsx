@@ -16,6 +16,7 @@ const inkAuto = (text: string, at: number) => (INK_AUTO as Record<string, {ink?:
 
 import {Stage, StageCtx, StageSteps, useCue, useScene} from '../lib/scene';
 import {GRADE, Grade} from './Film';
+import {Dust, Grain} from '../overlays';
 import {Z_LABEL, safeY} from './Type';
 
 type From = 'left' | 'right' | 'top' | 'bottom' | 'fade';
@@ -33,7 +34,7 @@ export const PhotoPrint: React.FC<{
   objectPosition?: string;
   aspect?: number; // force picture aspect (w/h), cropping the photo
   drift?: number; // px of slow drift over the scene
-  film?: {start: number; rate?: number}; // src is then a clip in public/footage: moving film inside the print (needs aspect)
+  film?: {start: number; rate?: number; old?: boolean}; // src is then a clip in public/footage: moving film inside the print (needs aspect)
   children?: React.ReactNode; // annotations in print-local px
   tag?: {line1: string; line2?: string; at?: number; size?: number}; // the print's black caption, stuck on its bottom-left edge
   names?: PrintNameT[]; // name strips hung under the photo; fx = where that person stands (0-1) orders them left to right
@@ -76,7 +77,8 @@ export const PhotoPrint: React.FC<{
             muted
             style={{display: 'block', width: '100%', height: '100%', objectFit: 'cover', objectPosition, filter: GRADE[grade]}}
           />
-        ) : (
+        ) : null}
+        {film ? (film.old ? <><Grain /><Dust /></> : null) : (
           <Img
             src={staticFile(`photos/${src}`)}
             style={{display: 'block', width: '100%', height: aspect ? '100%' : 'auto', objectFit: 'cover', objectPosition, filter: GRADE[grade]}}

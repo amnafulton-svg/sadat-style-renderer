@@ -8,7 +8,6 @@ import {SceneProvider, StageCtx} from './lib/scene';
 import {stagePlan} from './layers/Print';
 import {Enter, OVERLAP} from './transitions';
 import {FilmBurnOverlay, filmBurnTiming} from './vendor/FilmBurn';
-import {Dust, Grain, Vignette} from './overlays';
 import {SourceTags} from './overlays/Sources';
 import {SpeechInsert} from './layers/Speech';
 import {SPEECHES, SPEECH_FRAMES, speechFrames} from './lib/speeches';
@@ -49,9 +48,7 @@ export const Story: React.FC = () => {
       <Sequence from={fadeOut} name="fade out">
         <FadeToBlack dur={sf(2.2)} />
       </Sequence>
-      <Vignette />
-      <Grain />
-      <Dust />
+      {/* no global film skin: old film carries its own (layers/Film.tsx, producer 2026-11-28) */}
       <SourceTags />
 
       {/* audio: narration from frame 0; no music bed yet */}
