@@ -145,15 +145,7 @@ for it in items:
     ink = lum > 0.62
     e = {'ink': ink}
     note = f"{it['kind']:8} {it['text'][:28]:28} picture {lum:.2f} -> {'dark ink' if ink else 'warm white'}"
-    if not ink and it['kind'] == 'HandNote':
-        # a grey or patchy picture: the note keeps its warm white and gets a soft, edgeless dark patch behind the words
-        # (producer chose this over a colour or a letter shadow, 2026-11-15). The typewriter line dims the frame itself.
-        x0, y0, x1, y1 = it['box']
-        cw, ch = (x1 - x0) / 6, (y1 - y0) / 3
-        cells = [area(g, x0 + i * cw, y0 + j * ch, x0 + (i + 1) * cw, y0 + (j + 1) * ch) for i in range(6) for j in range(3)]
-        if lum > 0.33 or max(cells) > 0.55:
-            e['soft'] = 'grad'
-            note += ' + soft dark patch'
+    # no dark patch behind a note any more (producer, Rome 2026-11-28: "the dark circle behind the text doesn't look good")
     st = arrow_start(it['box'], it['to']) if it['kind'] == 'HandNote' else it['frm']
     if st and it['to']:
         # same path as HandNote draws: from the side of the words facing the target, bowed away from them

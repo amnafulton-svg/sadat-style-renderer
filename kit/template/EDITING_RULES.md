@@ -43,7 +43,7 @@ Moving between these three planes means something. Film → board says "now look
 | 5 | Chart | `Chart` (`layers/Evidence.tsx`) | **HOUSE:** real figures said in the script, each landing on its spoken number |
 | 6 | Prints | `PhotoPrint` (`layers/Print.tsx`) | A named person, place or object. A print can hold moving film (`film` prop) |
 | 6b | Full-screen photo | `FullPhoto` (`layers/Film.tsx`) | **HOUSE:** a shot with one photo that holds up full screen: fills the frame, slow zoom in |
-| 7 | Annotations | `PhotoPrint hand=`, `HandNote`, `PhotoPrint names=`, `NameStrip`, `RedCircle`, `BlackTag`, `DateTag`, `KraftNote` | Pointing at the detail the narration names |
+| 7 | Annotations | `PhotoPrint hand=`, `HandNote` (arrow at a person only), `SideLine`, `PhotoPrint names=`, `NameStrip`, `RedCircle`, `BlackTag`, `DateTag`, `KraftNote` | Pointing at the detail the narration names |
 | 8 | Type | `BigSerif`, `Highlight`, `QuoteText`, `ListWords`, `GhostTitle`, `LabelTape` (`layers/Type.tsx`) | The one word to remember. **HOUSE:** `Highlight` (the red bar) only for a real quote from a person or document, in quote marks |
 | 9 | Camera | `Camera` (`layers/Stage.tsx`) | Slow drift over a board (scale 0.95-1.12, at most 3 % per second); prints never move on their own once they land |
 | 10 | Transition | `Enter` kinds + `BURNS` (`Main.tsx`) | Between scenes (sec. 5) |
@@ -165,7 +165,7 @@ A transition used for decoration means nothing, so most changes are hard cuts.
   `BigSerif` and `HandNote` take their colour from the picture: when the pictures and the notes' places are
   settled, run `python tools/fixink.py` (again after moving a note or swapping its picture). It measures the
   picture under each one and writes src/lib/ink.json: warm white on a dark picture, dark ink on a bright one,
-  warm white with a soft dark patch behind a note on a grey or patchy one, and the arrow in the pen's colour
+  (never a dark patch or circle behind the words), and the arrow in the pen's colour
   unless that would not show (then the other tone, or red). Nothing in the timeline changes.
   Labels always draw above prints, so a print landing later never hides a bar.
 - **HOUSE: `DateTag` sits in a top corner (producer, 2026-11-05)**, top left by itself, never mid-frame over a face
@@ -213,7 +213,14 @@ A transition used for decoration means nothing, so most changes are hard cuts.
   In a row of prints, keep each label narrower than the gap to the next print (JP Morgan 2026-11-23: five tapes
   wider than their prints lay on each other). validate errors on any two labels on screen together that touch;
   `python tools/fixtags.py --tapes` turns tapes under prints into each print's `tag=`, which shrinks to its print.
-- **HOUSE: on a full-screen photo, write the note on the picture.** When a `FullPhoto` shows the one thing the
+- **HOUSE: handwriting points at a person; everything else gets a SideLine** (producer, Rome 2026-11-28: the tilted
+  handwriting "is for when there is a person and you want to point at it, not to spam it everywhere, it looks
+  templated"). A line beside a print or on a photo with no person to point at is
+  `<SideLine text="Roman roads" word="roads" sub="still in use today" at={166.6} subAt={169.7} print={{x: 1340, y: 540, w: 560}} />`
+  (big caps, the one red word, an italic line, a thin red line to the print; give it the print's own x/y/w and it
+  sizes itself to the free wall). Without `print` it sits low left on a FullPhoto or film over a soft fade from the
+  bottom edge, on the calm part of the picture (look at a still). validate errors on a HandNote with no arrow.
+- **HOUSE: on a full-screen photo of a person, write the note on the picture.** When a `FullPhoto` shows the person the
   line names, `HandNote` writes its name by hand on a quiet part of the picture at the spoken word, draws an arrow
   to it or an orange ring around it, and adds the place and date under it in the same pen:
   `<HandNote x={150} y={250} text="USS Quincy" sub="Savo Island, 9 Aug. 1942" at={307.5} subAt={308.7} size={150}

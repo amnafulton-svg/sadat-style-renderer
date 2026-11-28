@@ -195,6 +195,8 @@ The section workflow found better film than one chat because it planned every se
    spoken words"` (OCR), never a box guessed by eye; circles only ring an area (a town, a signature).
 9. **Labels are always on top and readable.** Name tags and labels are never covered by a print that lands later;
    light type over film or photos keeps its dark backing; keep type off bright sky.
+10. **Handwriting only points at a person.** `HandNote` needs an arrow to someone; a line for a print or photo with
+   no person is a `SideLine` (Rome 2026-11-28: handwriting everywhere looked templated).
 {SPEECH}
 ## How the work is split (the producer's choice)
 {SPLIT}

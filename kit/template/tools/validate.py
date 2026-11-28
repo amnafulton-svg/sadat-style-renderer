@@ -72,6 +72,12 @@ for bad in ('MapBlinds', 'TitleCard', 'Epigraph', 'Flash', 'Ribbon'):
     if re.search(rf'<{bad}\b', s):
         E(f'banned layer <{bad}> (Sadat-style rules: no title intro, no red-line blinds map, no white flash, no light ribbons)')
 
+for hn in re.finditer(r'<HandNote\b((?:[^>"\'{]|"[^"]*"|\'[^\']*\'|\{\[[^\]]*\]\}|\{[^{}]*\})*?)/>', s, re.S):
+    if not re.search(r'\bto=\{', hn.group(1)):
+        t = re.search(r'text="([^"]*)"', hn.group(1))
+        E(f'HandNote "{t.group(1) if t else "?"}" has no arrow (to=): handwriting is only for pointing at a person; '
+          'use <SideLine> for a picture with no person (producer, Rome 2026-11-28)')
+
 
 def word_at(t):
     """(is mid-sentence, gap before) for a cut at t: a cut is fine on a sentence end or a pause >= 0.3 s"""

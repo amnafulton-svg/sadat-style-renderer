@@ -1,4 +1,5 @@
-"""Three backgrounds made by GPT for one video (producer 2026-11-25: "for every new video gpt makes 3 backgrounds
+"""Since 2026-11-28 the darks are FIXED kit textures (bg_graphite + bg_midnight, producer: GPT-tinted purple/brown
+walls "don't feel premium at all"); GPT still makes the light one. Older note: three backgrounds made by GPT for one video (producer 2026-11-25: "for every new video gpt makes 3 backgrounds
 that match the energy of the video topic", inside the channel's family mood from kit/bgfamilies.json).
 
     ~/yt/.venv/bin/python kit/bgmake.py <project> [--channel <id>]
@@ -204,7 +205,7 @@ for attempt in (1, 2):
         msg, _ = codex(PLAN, f'plan_{attempt}', write=False)
         m = re.search(r'\{.*\}', msg, re.S)
         plan = json.loads(m.group(0)) if m else None
-        if plan and all(isinstance(plan.get(k), str) and plan[k].strip() for k in ('dark1', 'dark2', 'dark3', 'light')):
+        if plan and isinstance(plan.get('light'), str) and plan['light'].strip():
             break
         plan = None
     except Exception as e:  # noqa: BLE001
@@ -213,10 +214,9 @@ if not plan:
     log('no plan: the video keeps the kit textures')
     sys.exit(1)
 log('plan', json.dumps(plan))
-SLOTS = ('dark1', 'dark2', 'dark3', 'light')
-with ThreadPoolExecutor(4) as ex:
-    res = dict(zip(SLOTS, ex.map(lambda k: make(k, plan[k]), SLOTS)))
-dark = [res[k] for k in SLOTS[:3] if res[k]]
+SLOTS = ('light',)  # darks are fixed kit textures since 2026-11-28
+res = {'light': make('light', plan['light'])}
+dark = [{'file': 'bg_graphite.jpg', 'dim': 0, 'desc': 'fixed graphite'}, {'file': 'bg_midnight.jpg', 'dim': 0, 'desc': 'fixed midnight'}]
 bgset = {'channel': a.channel, 'family': family, 'dark': dark, 'light': res['light']}
 tmp = proj / 'src/lib/bgset.json.tmp'
 tmp.write_text(json.dumps(bgset, indent=1) + '\n', encoding='utf8')

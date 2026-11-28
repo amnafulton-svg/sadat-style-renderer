@@ -8,6 +8,8 @@
 // LabelTape  — typewriter text on dark embossed tape: an institution / file label.
 // ListWords  — serif list words appearing one per spoken word ("geography. tribe. history.").
 // KraftNote  — kraft-paper note with red condensed caps: the investigator's scribbled conclusion.
+// SideLine   — big caps headline (one red word) + italic line beside a print or low on a full photo: the line for a
+//              picture with no person to point at (handwriting HandNote is only for an arrow at a person).
 import React from 'react';
 import {interpolate, staticFile} from 'remotion';
 import INK_AUTO from '../lib/ink.json';
@@ -264,5 +266,68 @@ export const KraftNote: React.FC<Pos & {title: string; at: number; w?: number; r
         {children}
       </div>
     </div>
+  );
+};
+
+/** SideLine — the line for a picture with NO person to point at (producer, Rome 2026-11-28: "the tilted handwriting
+ *  is for when there is a person and you point at it, not to spam it everywhere"; style D picked from 4 options).
+ *  Big condensed caps with one word in red, a small serif italic line under it.
+ *  - `print={{x, y, w}}` (the print's own numbers): stands on the free side of the wall beside that one print and draws
+ *    a thin red line to the print's edge; it sizes itself to the free side, so it never lies on the print.
+ *  - no `print` (a FullPhoto or film): bottom left, over a soft dark fade from the bottom edge (no dark circle). */
+export const SideLine: React.FC<{
+  text: string; word?: string; sub?: string; at: number; subAt?: number;
+  print?: {x: number; y: number; w: number};
+}> = ({text, word, sub, at, subAt, print}) => {
+  const cue = useCue();
+  const {frame} = useScene();
+  const pk = prog(frame, cue(at) - 3, 12);
+  const pl = prog(frame, cue(subAt ?? at) - 3, 12);
+  const pr = prog(frame, cue(at) + 6, 14);
+  const big = text.toUpperCase();
+  const W = word?.toUpperCase();
+  const caps = W && big.includes(W)
+    ? (<>{big.split(W)[0]}<span style={{color: '#d24a35'}}>{W}</span>{big.split(W).slice(1).join(W)}</>)
+    : big;
+  const wipe = (p: number) => `inset(-30% ${100 - p * 102}% -30% -2%)`;
+  const cream = '#f4efe4';
+  if (!print) {
+    const size = Math.min(190, 1500 / Math.max(1, big.length * 0.42));
+    const subSize = Math.min(60, 1500 / Math.max(1, (sub ?? '').length * 0.45));
+    return (
+      <>
+        <div style={{position: 'absolute', left: 0, right: 0, bottom: 0, height: 520, zIndex: Z_LABEL - 1, opacity: prog(frame, cue(at) - 8, 12),
+          background: 'linear-gradient(to top, rgba(0,0,0,0.62), rgba(0,0,0,0.35) 45%, rgba(0,0,0,0))'}} />
+        <div style={{position: 'absolute', left: 120, bottom: 90, zIndex: Z_LABEL}}>
+          <div style={{fontFamily: FONT.title, fontSize: size, lineHeight: 0.9, color: cream, letterSpacing: 4, clipPath: wipe(pk), whiteSpace: 'nowrap'}}>{caps}</div>
+          {sub ? <div style={{fontFamily: FONT.serif, fontStyle: 'italic', fontSize: subSize, color: cream, opacity: pl, marginTop: 6, whiteSpace: 'nowrap'}}>{sub}</div> : null}
+        </div>
+      </>
+    );
+  }
+  // the free side of the wall beside the print
+  const left = print.x > 960;
+  const a = left ? 100 : print.x + print.w / 2 + 90;
+  const b = left ? print.x - print.w / 2 - 90 : 1820;
+  const room = Math.max(200, b - a);
+  const size = Math.min(150, (room - 60) / Math.max(1, big.length * 0.42));
+  const tw = big.length * size * 0.42;
+  const subSize = Math.min(46, (room - 40) / Math.max(1, (sub ?? '').length * 0.45));
+  const tx = left ? b - tw - 40 : a + 40;
+  const y = print.y - 110;
+  const lineY = y + size * 0.48;
+  const x1 = left ? tx + tw + 24 : tx - 24;
+  const edge = left ? print.x - print.w / 2 - 14 : print.x + print.w / 2 + 14;
+  return (
+    <>
+      <svg width={1920} height={1080} style={{position: 'absolute', left: 0, top: 0, zIndex: Z_LABEL}}>
+        <line x1={x1} y1={lineY} x2={x1 + (edge - x1) * pr} y2={lineY} stroke={'#d24a35'} strokeWidth={3} />
+        <circle cx={edge} cy={lineY} r={8} fill={'#d24a35'} opacity={pr > 0.97 ? 1 : 0} />
+      </svg>
+      <div style={{position: 'absolute', left: left ? undefined : tx, right: left ? 1920 - (tx + tw + 10) : undefined, top: y, zIndex: Z_LABEL, textAlign: left ? 'right' : 'left'}}>
+        <div style={{fontFamily: FONT.title, fontSize: size, lineHeight: 0.95, color: cream, letterSpacing: 2, clipPath: wipe(pk), whiteSpace: 'nowrap'}}>{caps}</div>
+        {sub ? <div style={{fontFamily: FONT.serif, fontStyle: 'italic', fontSize: subSize, color: '#e3dccd', marginTop: 12, opacity: pl, transform: `translateY(${(1 - pl) * 10}px)`, whiteSpace: 'nowrap'}}>{sub}</div> : null}
+      </div>
+    </>
   );
 };

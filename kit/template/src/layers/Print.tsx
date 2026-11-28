@@ -424,7 +424,6 @@ export const HandNote: React.FC<{
   const pen = auto?.color ?? ((auto?.ink ?? ink) ? '#14110d' : '#f7efdc');
   const arrowCol = auto?.arrow ?? pen; // the arrow leaves the pen's colour only where that would not show
   const rim = 'transparent'; // no outline on the handwriting (producer 2026-11-15): the pen colour follows the picture
-  const soft = auto?.soft; // a grey, busy picture: warm white stays, with a soft dark shadow or a feathered dark patch behind the words
   const sh = 'none';
   const w = 7;
   // the words' box (frame px, before the small tilt); Kalam Bold runs ~0.33 em a letter
@@ -464,9 +463,6 @@ export const HandNote: React.FC<{
           <ellipse cx={ring[0]} cy={ring[1]} rx={ring[2]} ry={ring[3]} fill="none" stroke={color} strokeWidth={7} strokeLinecap="round" pathLength={1} strokeDasharray={1} strokeDashoffset={1 - pr} transform={`rotate(-4 ${ring[0]} ${ring[1]})`} />
         ) : null}
       </svg>
-      {soft === 'grad' ? (
-        <div style={{position: 'absolute', left: x - 170, top: y - 110, width: bw + 340, height: bh + 220, zIndex: Z_LABEL, opacity: p, transform: `rotate(${rot}deg)`, background: 'radial-gradient(ellipse closest-side, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0.4) 45%, rgba(0,0,0,0) 100%)', pointerEvents: 'none'}} />
-      ) : null}
       <div style={{position: 'absolute', left: x, top: y, zIndex: Z_LABEL, transform: `rotate(${rot}deg)`, transformOrigin: '0 50%'}}>
         <div style={{fontFamily: FONT.hand, fontWeight: 700, fontSize: (size) * HAND_K, lineHeight: 0.9, color: pen, whiteSpace: 'nowrap', clipPath: `inset(-60% ${100 - p * 104}% -60% -10%)`, textShadow: sh}}>{text}</div>
         {sub ? (
