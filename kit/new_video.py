@@ -38,8 +38,9 @@ if proj.exists():
 shutil.copytree(KIT / 'template', proj, ignore=shutil.ignore_patterns('node_modules', '_cache', '_stills', '_sheets', '_review'))
 shutil.copy2(script, proj / 'script.md')
 sys.path.insert(0, str(KIT))
-from chartlook import assign as assign_chart_look  # noqa: E402
+from chartlook import assign as assign_chart_look, assign_cut  # noqa: E402
 print('chart design', assign_chart_look(proj, proj.parent, a.chart_look))
+print('cut-out layout', assign_cut(proj, proj.parent))
 narr = proj / 'public/audio/narration.mp3'
 if voice.suffix.lower() == '.mp3':
     shutil.copy2(voice, narr)

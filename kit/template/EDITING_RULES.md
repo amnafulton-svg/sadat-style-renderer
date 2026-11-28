@@ -43,6 +43,7 @@ Moving between these three planes means something. Film → board says "now look
 | 5 | Chart | `Chart` (`layers/Evidence.tsx`) | **HOUSE:** real figures said in the script, each landing on its spoken number |
 | 6 | Prints | `PhotoPrint` (`layers/Print.tsx`) | A named person, place or object. A print can hold moving film (`film` prop) |
 | 6b | Full-screen photo | `FullPhoto` (`layers/Film.tsx`) | **HOUSE:** a shot with one photo that holds up full screen: fills the frame, slow zoom in |
+| 6c | Cut-out stage | `Cutout`, `Tag`, `LightStage`, `GridStage`, `Balance`, `Rung` (`layers/Cutout.tsx`) | Sides, rivals, weighing or ranking: real cut-outs with a coloured side edge and a tag, a newcomer in another colour (sec. 3, step 4d) |
 | 7 | Annotations | `PhotoPrint hand=`, `HandNote` (arrow at a person only), `SideLine`, `PhotoPrint names=`, `NameStrip`, `RedCircle`, `BlackTag`, `DateTag`, `KraftNote`, `Badge`, `RedX` | Pointing at the detail the narration names |
 | 8 | Type | `BigSerif`, `Highlight`, `QuoteText`, `ListWords`, `GhostTitle`, `LabelTape` (`layers/Type.tsx`) | The one word to remember. **HOUSE:** `Highlight` (the red bar) only for a real quote from a person or document, in quote marks |
 | 9 | Camera | `Camera` (`layers/Stage.tsx`) | Slow drift over a board (scale 0.95-1.12, at most 3 % per second); prints never move on their own once they land |
@@ -99,6 +100,12 @@ Moving between these three planes means something. Film → board says "now look
    `ChainBoard`: each link's real film or photo pinned on the wall as it is named, a red string to what it leads to,
    the camera on each link, then back to the whole chain. **HOUSE (producer, 2026-11-05):** no count: use it when the
    narration really is a chain, never as filler.
+4d. **Sides, rivals, a newcomer who changes the picture, things weighed or ranked?** → the cut-out stage
+   (`layers/Cutout.tsx`): real people or objects cut out (`tools/cutout.py`, open the check image), a thick coloured
+   side edge for each side, a typed `Tag` above each on its spoken word, the newcomer entering in another colour.
+   It is an idea, not a template: people, coins, planes, ships, buildings; in a row, on a `Balance`, on `Rung`s or a
+   new arrangement the story asks for. At most 2 scenes per video (validate errors past that).
+   `src/lib/cutlayout.json` names this video's layout to start from and the last video's, which you never repeat.
 5. **Numbers the script gives?** → `Chart` (line or bars) landing on the spoken figures, or `BigSerif` for one number
    **over film or a print** of what the number counts (bank crowds under a bank count, bread lines under jobless %).
    Two or three figures to compare (`type: 'bars'`, 2-3 rows) play as big numbers that fill the frame, each

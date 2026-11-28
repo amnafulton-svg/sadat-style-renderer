@@ -98,8 +98,9 @@ shutil.copytree(KIT / 'template', proj, ignore=shutil.ignore_patterns(
     *(('speech.py',) if a.no_speeches else ())))
 shutil.copy2(script, proj / 'script.md')
 sys.path.insert(0, str(KIT))
-from chartlook import assign as assign_chart_look  # noqa: E402
+from chartlook import assign as assign_chart_look, assign_cut  # noqa: E402
 print('chart design', assign_chart_look(proj, proj.parent, a.chart_look))
+print('cut-out layout', assign_cut(proj, proj.parent))
 if not a.no_backgrounds:  # 3 GPT backgrounds for this video, made while npm/words/the chat's film search run (kit/bgmake.py)
     (proj / '_work').mkdir(exist_ok=True)
     subprocess.Popen([str(PY), str(KIT / 'bgmake.py'), str(proj), '--channel', a.channel], cwd=proj,
@@ -141,6 +142,8 @@ A Sadat-style documentary built in Remotion from this folder, by you, in this on
   (`--rows a-b` for whole lines, no phrase to list every line).
 - `node tools/headline.mjs <url> <name> "phrase" ...`: a real news article as a HeadlineCard picture (2x, ads and clutter hidden; pass its printed site= so the card shows the outlet address)
   with the exact boxes of the headline and each phrase. Open the png: a paywall or block page means another outlet.
+- `tools/cutout.py <image> <name> [--object|--coin]`: a clean cut-out of a person or thing for the cut-out stage
+  (`layers/Cutout.tsx`); open its check image `_sheets/cut_<name>.jpg` and look at every edge.
 {SPEECH_TOOL}
 ## 1. Plan before you search (plan.md)
 The section workflow found better film than one chat because it planned every sentence first (zniti test,

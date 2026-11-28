@@ -3,7 +3,7 @@
     python tools/validate.py [--hook 35]
 
 ERROR: gaps/overlaps between scenes, last scene not ending at END, a clip missing or shorter than its scene,
-       a missing photo/doc, banned layers (MapBlinds, TitleCard, Epigraph, Flash, Ribbon), burns on film->film,
+       a missing photo/doc, the cut-out stage in more than 2 scenes, banned layers (MapBlinds, TitleCard, Epigraph, Flash, Ribbon), burns on film->film,
        a picture change in the middle of a sentence (outside the hook), the same clip/photo twice after the hook,
        text-only screens (type with no film/print/doc/map/chart) over 5 % of the runtime or two in a row,
        camera keys outside scale 0.95-1.12 or zooming faster than 3 % per second,
@@ -128,7 +128,7 @@ for sid, fr, to, en, b in scenes:
         if src in seen and fr >= a.hook:
             E(f'{sid}: clip {src} already used in {seen[src][0]} (no repeats after the hook)')
         seen.setdefault(src, (sid, fr, key))
-    for pm in re.finditer(r'(PhotoPrint|DocCard|FullPhoto)\s+(?:src|photo)="([^"]+)"', b):
+    for pm in re.finditer(r'(PhotoPrint|DocCard|FullPhoto|Cutout)\s+(?:src|photo)="([^"]+)"', b):
         kind, src = pm.groups()
         folder = 'docs' if kind == 'DocCard' else 'photos'
         if 'film={' in b[pm.start():pm.start() + 400] and kind == 'PhotoPrint':
@@ -180,7 +180,7 @@ for sid, fr, to, en, b in scenes:
         (E if gap > 4.5 else Wn)(f'{sid}: empty chart for {gap:.1f} s (axis up at {start}, first value at {min(ats)}); '
                                  f'land the first value within 3 s or start the chart later')
 # no slideshow: type alone on Black/ConcreteWall/Paper (no film, print, document, map or chart under it)
-PIC = re.compile(r'<(F|Film|PhotoPrint|FullPhoto|DocCard|DocMap|Chart)\b')
+PIC = re.compile(r'<(F|Film|PhotoPrint|FullPhoto|DocCard|DocMap|Chart|Cutout)\b')
 bare = [(sid, fr, to) for sid, fr, to, en, b in scenes if not PIC.search(b)]
 for (s1, f1, t1), (s2, f2, t2) in zip(bare, bare[1:]):
     if abs(t1 - f2) < 0.001:
@@ -192,6 +192,9 @@ if END and bare_s > 0.05 * END:
 elif bare:
     Wn(f'{len(bare)} text-only screens, {bare_s:.0f} s ({100 * bare_s / max(END, 1):.1f} %): '
        + ', '.join(sid for sid, _, _ in bare))
+cut_sc = [sid for sid, fr, to, en, b in scenes if re.search(r'<Cutout\b', b)]
+if len(cut_sc) > 2:
+    E(f'cut-out stage in {len(cut_sc)} scenes ({", ".join(cut_sc)}): at most 2 per video, or it turns into a template')
 if scenes and abs(prev_to - END) > 0.001:
     E(f'last scene ends {prev_to}, END is {END}')
 
