@@ -474,7 +474,7 @@ export const PlaceMarker = ({place, i, p, frame, durationInFrames, ripple}: {
   if (p.x < -200 || p.x > MAP_WIDTH + 200 || p.y < -100 || p.y > MAP_HEIGHT + 100) return null;
   const primary = place.importance !== 'secondary';
   const pos = place.labelPosition ?? 'above';
-  const delay = place.appearAt !== undefined ? Math.max(6, Math.round(place.appearAt * durationInFrames)) : 10 + i * 7;
+  const delay = place.appearAt !== undefined ? (place.appearAt < 0 ? -60 : Math.max(6, Math.round(place.appearAt * durationInFrames))) : 10 + i * 7;
   const pop = spring({frame: frame - delay, fps, config: {damping: 12, stiffness: 140}});
   if (place.marker === 'dot') {
     // unlabelled cluster marker (e.g. dozens of camps): a small flat point
@@ -503,6 +503,17 @@ export const PlaceMarker = ({place, i, p, frame, durationInFrames, ripple}: {
       {place.detail && primary ? <div style={styles.calloutDetail}>{place.detail}</div> : null}
     </div>
   );
+  // a person's pin: their round portrait at the end of the stem, the name plate under it (producer 2026-11-28)
+  const D = primary ? 150 : 112;
+  const card = place.portrait ? (
+    <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', transform: `scale(${pop})`, transformOrigin: pos === 'below' ? '50% 0%' : '50% 100%'}}>
+      <div style={{width: D, height: D, borderRadius: '50%', overflow: 'hidden', border: '5px solid #f4efe4', boxSizing: 'border-box',
+        boxShadow: `0 0 0 3px ${accent}, 0 12px 26px rgba(0,0,0,0.65)`, background: '#1a1a1a'}}>
+        <Img src={staticFile(`photos/${place.portrait}`)} style={{width: '100%', height: '100%', objectFit: 'cover', objectPosition: place.portraitPos ?? '50% 22%', filter: 'grayscale(1) contrast(1.08)'}} />
+      </div>
+      <div style={{marginTop: 10}}>{box}</div>
+    </div>
+  ) : null;
   const boxPos: CSSProperties = pos === 'above'
     ? {left: 0, bottom: stem * grow, transform: 'translateX(-50%)'}
     : pos === 'below'
@@ -521,7 +532,7 @@ export const PlaceMarker = ({place, i, p, frame, durationInFrames, ripple}: {
             : {top: -1, height: 2, width: stem * grow, [pos === 'left' ? 'right' : 'left']: 0}),
         }}
       />
-      <div style={{position: 'absolute', whiteSpace: 'nowrap', ...boxPos}}>{box}</div>
+      <div style={{position: 'absolute', whiteSpace: 'nowrap', ...boxPos}}>{card ?? box}</div>
       <div
         style={{
           ...styles.pin,

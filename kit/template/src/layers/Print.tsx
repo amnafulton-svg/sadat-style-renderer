@@ -7,7 +7,7 @@
 // RedCircle: hand-drawn marker loop around one face/detail: "this one".
 // BlackTag / DateTag: small black label (who / when), the reference's date & name tags.
 import React from 'react';
-import {Img, OffthreadVideo, interpolate, staticFile} from 'remotion';
+import {Img, OffthreadVideo, interpolate, spring, staticFile} from 'remotion';
 import {C, FONT, easeInOut, easeOut, prog, rand} from '../lib/core';
 import {HAND_K} from '../lib/core';
 import INK_AUTO from '../lib/ink.json';
@@ -522,6 +522,53 @@ export const DateTag: React.FC<{at: number; text: string; x?: number; y?: number
     <div style={{position: 'absolute', left, top, background: C.tag, padding: '14px 28px', opacity: frame >= s ? 1 : 0, boxShadow: '0 8px 20px rgba(0,0,0,.5)', zIndex: Z_LABEL}}>
       <span style={{fontFamily: FONT.serif, fontSize: size, color: '#f4f0e6', whiteSpace: 'pre'}}>{text.slice(0, n)}</span>
       <span style={{fontFamily: FONT.serif, fontSize: size, color: 'transparent', whiteSpace: 'pre'}}>{text.slice(n)}</span>
+    </div>
+  );
+};
+
+/** HOUSE (producer 2026-11-28, reference clip): a red X slashed over a promise, document, print or route on the
+ *  words that break it ("broke the promise", "no reaction", "failed"). Two quick marker strokes, ~0.5 s.
+ *  cx/cy/size in the parent's px (a print's own px when it is the print's child). */
+export const RedX: React.FC<{at: number; cx: number; cy: number; size: number; stroke?: number}> = ({at, cx, cy, size, stroke = 18}) => {
+  const cue = useCue();
+  const {frame} = useScene();
+  const s0 = cue(at);
+  const k1 = prog(frame, s0, 6, easeOut);
+  const k2 = prog(frame, s0 + 6, 6, easeOut);
+  if (k1 <= 0) return null;
+  const h = size / 2;
+  const a = `M ${cx - h} ${cy - h * 0.9} Q ${cx - h * 0.08} ${cy + h * 0.08} ${cx + h * 0.97} ${cy + h}`;
+  const b = `M ${cx + h * 0.92} ${cy - h} Q ${cx + h * 0.06} ${cy - h * 0.04} ${cx - h * 0.95} ${cy + h * 0.92}`;
+  const pen = (d: string, k: number) => (
+    <path d={d} fill="none" stroke={C.red} strokeWidth={stroke} strokeLinecap="round" pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - k} />
+  );
+  return (
+    <svg style={{position: 'absolute', inset: 0, width: '100%', height: '100%', overflow: 'visible', pointerEvents: 'none', zIndex: 4,
+      filter: 'drop-shadow(0 3px 5px rgba(0,0,0,0.55))'}}>
+      {pen(a, k1)}
+      {k2 > 0 && pen(b, k2)}
+    </svg>
+  );
+};
+
+/** HOUSE (producer 2026-11-28, reference clip): a flag or logo pops up over each person in a photo in the order
+ *  they are named (several Badges, ascending at). x/y = the point just above the head the pointer touches, in the
+ *  parent's px; size = badge width. round = a logo in a white disc instead of a flag. src in public/photos. */
+export const Badge: React.FC<{src: string; at: number; x: number; y: number; size?: number; round?: boolean}> = ({src, at, x, y, size = 110, round}) => {
+  const cue = useCue();
+  const {frame} = useScene();
+  const s0 = cue(at) - 4;
+  if (frame < s0) return null;
+  const sp = spring({frame: frame - s0, fps: 25, config: {damping: 11, stiffness: 170}});
+  return (
+    <div style={{position: 'absolute', left: x, top: y, zIndex: 5, pointerEvents: 'none',
+      transform: `translate(-50%, -100%) scale(${sp})`, transformOrigin: '50% 100%', display: 'flex', flexDirection: 'column', alignItems: 'center',
+      filter: 'drop-shadow(0 8px 14px rgba(0,0,0,0.55))'}}>
+      <div style={{background: '#f4efe4', padding: round ? 10 : 5, borderRadius: round ? '50%' : 6, width: size, height: round ? size : undefined, boxSizing: 'border-box',
+        display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
+        <Img src={staticFile(`photos/${src}`)} style={{display: 'block', width: '100%', height: round ? '100%' : 'auto', objectFit: 'contain', borderRadius: round ? '50%' : 3}} />
+      </div>
+      <div style={{width: 0, height: 0, borderLeft: '12px solid transparent', borderRight: '12px solid transparent', borderTop: '14px solid #f4efe4', marginTop: -1}} />
     </div>
   );
 };

@@ -7,6 +7,7 @@ import {C, FONT, nf, prog} from '../lib/core';
 import {useCue, useScene} from '../lib/scene';
 import {ConcreteWall} from './Backgrounds';
 import {DocumentaryMap} from '../vendor/DocumentaryMap';
+import {StyledMap} from '../vendor/StyledMap';
 import {DocumentCard} from '../vendor/DocumentCard';
 import {DataChart} from '../vendor/DataChart';
 import type {ArchiveChart, ArchiveScene, HistoricalMapSpec} from '../vendor/types';
@@ -14,7 +15,8 @@ import type {ArchiveChart, ArchiveScene, HistoricalMapSpec} from '../vendor/type
 /** map spec with every appearAt / startAt / endAt in narration seconds (the vendored map wants 0-1 fractions) */
 export const DocMap: React.FC<{spec: HistoricalMapSpec; id: number}> = ({spec, id}) => {
   const {frame, startFrame, durFrames} = useScene();
-  const fr = (s?: number) => (s === undefined ? undefined : Math.max(0, Math.min(1, (nf(s) - startFrame) / durFrames)));
+  // appearAt below 0 = already on the map when the scene opens (a home map coming back keeps what was seen)
+  const fr = (s?: number) => (s === undefined ? undefined : s < 0 ? -1 : Math.max(0, Math.min(1, (nf(s) - startFrame) / durFrames)));
   const local: HistoricalMapSpec = {
     ...spec,
     style: 'documentary',
@@ -23,8 +25,33 @@ export const DocMap: React.FC<{spec: HistoricalMapSpec; id: number}> = ({spec, i
     regions: spec.regions?.map((r) => ({...r, appearAt: fr(r.appearAt)})),
     routes: spec.routes?.map((r) => ({...r, startAt: fr(r.startAt), endAt: fr(r.endAt)})),
   };
+  const look = spec.look ?? 'relief';
+  if (look !== 'nasa') return <StyledMap spec={local} look={look} frame={frame} durationInFrames={durFrames} id={id} />;
   const scene = {index: id} as unknown as ArchiveScene;
   return <DocumentaryMap scene={scene} spec={local} frame={frame} durationInFrames={durFrames} holdStart holdEnd />;
+};
+
+/** HOUSE (producer 2026-11-28, reference: the same map comes back all video): the video's home map. One base view
+ *  is defined once; each visit adds only what is new. Everything from the base and the earlier visits is already
+ *  there when the map comes back (no pop, no fade); only the last argument's places / territories land on their words.
+ *    const HOME = {mode: 'territory', title: 'AMERICA', camera: {center, zoom}, places: [...]};
+ *    <DocMap spec={homeMap(HOME, V1)} />  ...later...  <DocMap spec={homeMap(HOME, V1, V2)} />  */
+export const homeMap = (base: HistoricalMapSpec, ...visits: Partial<HistoricalMapSpec>[]): HistoricalMapSpec => {
+  const all = [base, ...visits];
+  const now = all.length - 1;
+  const seen = <T extends {appearAt?: number}>(xs: T[] | undefined, i: number) => (xs ?? []).map((x) => (i < now ? {...x, appearAt: -1} : x));
+  const byKey = <T,>(xs: T[], key: (x: T) => string) => [...new Map(xs.map((x) => [key(x), x] as [string, T])).values()];
+  const cam = visits[visits.length - 1]?.camera ?? base.camera;
+  return {
+    ...base,
+    ...(visits[visits.length - 1] ?? {}),
+    // the home view holds still: no fly-in on a return
+    camera: visits.length && !visits[visits.length - 1]?.camera && cam ? {...cam, fromCenter: cam.center, fromZoom: cam.zoom} : cam,
+    places: byKey(all.flatMap((v, i) => seen(v.places, i)), (p) => p.label),
+    territories: byKey(all.flatMap((v, i) => seen(v.territories, i)), (t) => t.id),
+    regions: all.flatMap((v, i) => seen(v.regions, i)),
+    routes: byKey(all.flatMap((v, i) => (v.routes ?? []).map((r) => (i < now ? {...r, startAt: -1, endAt: -1} : r))), (r) => r.id),
+  };
 };
 
 type Rect = [number, number, number, number];
@@ -34,7 +61,9 @@ type Rect = [number, number, number, number];
 type Mark = {lines?: Rect[]; box?: Rect; at: number; until?: number; style?: 'highlight' | 'underline' | 'circle'};
 
 /** a real scan; `at` and each mark's at/until in narration seconds; rects as [x0, y0, x1, y1] fractions of the scan */
-export const DocCard: React.FC<{photo: string; aspect: number; at: number; source: string; marks: Mark[]}> = ({photo, aspect, at, source, marks}) => {
+type TraceT = {pts: [number, number][]; at: number; until?: number; color?: string};
+/** trace = a real chart's printed line (tools/traceline.py), drawn over in red from at to until (narration s) */
+export const DocCard: React.FC<{photo: string; aspect: number; at: number; source: string; marks?: Mark[]; trace?: TraceT | TraceT[]; width?: number}> = ({photo, aspect, at, source, marks = [], trace, width}) => {
   const {frame, startFrame, durFrames} = useScene();
   const rel = (s: number) => (nf(s) - startFrame) / 25;
   return (
@@ -47,6 +76,8 @@ export const DocCard: React.FC<{photo: string; aspect: number; at: number; sourc
         aspect,
         at: rel(at),
         source,
+        width,
+        traces: (trace ? (Array.isArray(trace) ? trace : [trace]) : []).map((t) => ({...t, at: rel(t.at), until: t.until === undefined ? undefined : rel(t.until)})),
         marks: marks.map((m) => ({
           rects: (m.lines ?? (m.box ? [m.box] : [])).map((b) => [b[0], b[1], b[2] - b[0], b[3] - b[1]] as Rect),
           at: rel(m.at),

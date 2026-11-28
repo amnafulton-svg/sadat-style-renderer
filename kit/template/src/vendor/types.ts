@@ -18,6 +18,10 @@ export type HistoricalMapPlace = {
   appearAt?: number;
   /** 'dot' draws an unlabelled glowing point, for dense clusters */
   marker?: 'pin' | 'dot';
+  /** round portrait on the pin instead of the plain callout (public/photos/...), the name under it */
+  portrait?: string;
+  /** objectPosition of the face in the portrait disc, e.g. '50% 20%' */
+  portraitPos?: string;
 };
 
 export type HistoricalTerritory = {
@@ -63,6 +67,8 @@ export type FlyoverCamera = {lng: number; lat: number; alt: number; heading: num
 export type HistoricalMapSpec = {
   mode: 'territory' | 'transition' | 'campaign' | 'journey';
   style?: 'dark' | 'documentary';
+  /** map look (StyledMap.tsx): relief = default, dark = power / war maps, globe = far-away fly-in; nasa = NASA satellite terrain, 3D tilt (the present day, modern borders) */
+  look?: 'relief' | 'dark' | 'globe' | 'nasa';
   basemaps?: MapBasemap[];
   regions?: MapRegionLabel[];
   tilt?: {from?: number; to?: number};
@@ -114,6 +120,10 @@ export type ArchiveDocument = {
   at: number;
   source?: string;
   marks: ArchiveDocumentMark[];
+  /** page width on screen, px (default: from the marked line height) */
+  width?: number;
+  /** a real chart's printed line, drawn over in red as it is spoken: pts = [x, y] fractions of the scan (tools/traceline.py) */
+  traces?: {pts: [number, number][]; at: number; until?: number; color?: string}[];
 };
 
 export type ArchiveDossierPerson = {name: string; photo: string; at: number; /** red X drawn over it at this time */ cross?: number};

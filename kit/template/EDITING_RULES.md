@@ -36,14 +36,14 @@ Moving between these three planes means something. Film → board says "now look
 |---|---|---|---|
 | 1 | Background | `ConcreteWall`, `Paper`, `Desk`, `Black` (`layers/Backgrounds.tsx`) | Board and type scenes |
 | 2 | Archive film | `F` (= `Film` with auto-pad, `timeline/video.tsx`) | The narration describes something that was filmed |
-| 3 | Map | `DocMap` (`layers/Evidence.tsx`) | **HOUSE:** journeys, borders, who held what. NASA terrain, 3D tilt |
-| 4 | Document | `DocCard` (`layers/Evidence.tsx`) | **HOUSE:** a real scan (law, treaty, letter, newspaper) with the quoted line marked on its word |
+| 3 | Map | `DocMap` (`layers/Evidence.tsx`) | **HOUSE:** journeys, borders, who held what. Pick the `look` by what the line is about (sec. 3, step 3) |
+| 4 | Document | `DocCard` (`layers/Evidence.tsx`) | **HOUSE:** a real scan (law, treaty, letter, newspaper) with the quoted line marked on its word. A real old chart: `trace` draws over its printed line as it is spoken |
 | 4b | News page | `HeadlineCard` (`layers/Headline.tsx`) | A real news article (headline, the line being read) in a browser window with the outlet address, marker on its words |
 | 4c | Chain board | `ChainBoard` (`layers/Chain.tsx`) | Prints (films play inside) pinned on a wall, red string joining causes/people to one thing, camera flying link to link |
 | 5 | Chart | `Chart` (`layers/Evidence.tsx`) | **HOUSE:** real figures said in the script, each landing on its spoken number |
 | 6 | Prints | `PhotoPrint` (`layers/Print.tsx`) | A named person, place or object. A print can hold moving film (`film` prop) |
 | 6b | Full-screen photo | `FullPhoto` (`layers/Film.tsx`) | **HOUSE:** a shot with one photo that holds up full screen: fills the frame, slow zoom in |
-| 7 | Annotations | `PhotoPrint hand=`, `HandNote` (arrow at a person only), `SideLine`, `PhotoPrint names=`, `NameStrip`, `RedCircle`, `BlackTag`, `DateTag`, `KraftNote` | Pointing at the detail the narration names |
+| 7 | Annotations | `PhotoPrint hand=`, `HandNote` (arrow at a person only), `SideLine`, `PhotoPrint names=`, `NameStrip`, `RedCircle`, `BlackTag`, `DateTag`, `KraftNote`, `Badge`, `RedX` | Pointing at the detail the narration names |
 | 8 | Type | `BigSerif`, `Highlight`, `QuoteText`, `ListWords`, `GhostTitle`, `LabelTape` (`layers/Type.tsx`) | The one word to remember. **HOUSE:** `Highlight` (the red bar) only for a real quote from a person or document, in quote marks |
 | 9 | Camera | `Camera` (`layers/Stage.tsx`) | Slow drift over a board (scale 0.95-1.12, at most 3 % per second); prints never move on their own once they land |
 | 10 | Transition | `Enter` kinds + `BURNS` (`Main.tsx`) | Between scenes (sec. 5) |
@@ -64,9 +64,30 @@ Moving between these three planes means something. Film → board says "now look
    `<PhotoPrint src="s1_nagano.jpg" at={49.3} x={540} y={540} w={700} ... hand={{name: 'Osami Nagano', role:
    'Fleet Admiral\nChief, Naval General Staff', note: 'until February 1944', at: 50.18, noteAt: 53.0}} />`.
 3. **Geography (journey, border, spread, territory)?** → `DocMap`. Not for biography lines ("born in X").
+   **HOUSE map look** (`spec.look`; borders are drawn for the spec's `year`):
+
+   | The line is about | `look` |
+   |---|---|
+   | the present, modern countries, today's borders | `'nasa'` (satellite terrain, 3D tilt) |
+   | borders changing in history (wars, treaties, empires, who took what) | `'dark'` |
+   | a far-away opening, "across the ocean", a whole continent | `'globe'` |
+   | everything else: journeys, cities, the home map | `'relief'` (the default) |
+
+   "Then vs now": the old year on `'dark'`, cut to `'nasa'` on "today".
+   **Home map:** a story that keeps coming back to the same region gets one base spec and `homeMap(HOME, V1)`,
+   later `homeMap(HOME, V1, V2)`: earlier visits are already on the map, only the new ones land. A person's pin
+   carries their round portrait: `{label: 'Carnegie', detail: 'PITTSBURGH · STEEL', coordinates: [...],
+   portrait: 'carn.jpg', portraitPos: '50% 15%', appearAt: 30.5}` (narration seconds; file in public/photos).
+   **Several people named in a row on one group photo** → `Badge` (a flag or logo, public/photos) pops over each
+   head in the order they are named, on the spoken name: `<Badge src="flags/fr.png" at={22.4} x={800} y={113} />`
+   inside the PhotoPrint (print px). **"Broken / cancelled / failed / never happened"** on a print or document →
+   `RedX at cx cy size` drawn across it on the word.
 4. **A document is quoted or named (a law, treaty, letter, headline)?** → `DocCard` with the real scan, the quoted
    words marked as they are spoken. **HOUSE:** the mark's `lines` come from `tools/docmark.py <scan> "the words"`
    (OCR), never a box guessed by eye; validate errors on a mark that is not on printed lines.
+   **A real old chart named in the script** (a period graph of the figure) beats our own chart: `DocCard` with
+   `trace={{pts, at, until}}`, the pts from `tools/traceline.py <scan> --box x0,y0,x1,y1 --color "#rrggbb"` (check
+   the green line on `<scan>.trace.jpg`), drawn from `at` to `until` while the narration says the rise or fall.
    The card shows the clean page straight on the graph paper, rising in once and holding still, nothing dimmed, a
    yellow highlighter running over the quoted words as they are spoken (producer, 2026-11-11: the dimmed page with a
    lit band looked messy). Mark only the words the narrator quotes, with `until` at the end of the quote.

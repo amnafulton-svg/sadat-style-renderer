@@ -86,6 +86,33 @@ const Mark = ({m, rects, frame, fps, id}: {m: ArchiveDocumentMark; rects: Px[]; 
   );
 };
 
+// a real chart's printed line, drawn over on the word: a red pen line with a white edge runs along the real line
+// from `at` to `until`, a dot riding its head (producer 2026-11-28: real evidence instead of our own chart)
+const Trace = ({t, W, H, frame, fps}: {t: NonNullable<ArchiveDocument['traces']>[number]; W: number; H: number; frame: number; fps: number}) => {
+  const a = Math.round(t.at * fps);
+  const b = Math.max(a + 8, Math.round((t.until ?? t.at + 2.5) * fps));
+  const k = interpolate(frame, [a, b], [0, 1], {...clamp, easing: Easing.inOut(Easing.quad)});
+  if (k <= 0) return null;
+  const pts = t.pts.map(([x, y]) => [x * W, y * H]);
+  const seg = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]));
+  const total = seg.reduce((s, v) => s + v, 0);
+  let left = k * total, i = 0;
+  while (i < seg.length - 1 && left > seg[i]) left -= seg[i++];
+  const f = seg[i] ? Math.min(1, left / seg[i]) : 1;
+  const head = [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f];
+  const line = pts.map((p) => p.join(',')).join(' ');
+  const col = t.color ?? RED;
+  return (
+    <svg style={{position: 'absolute', inset: 0, overflow: 'visible'}} width={W} height={H}>
+      <polyline points={line} fill="none" stroke="#fffdf6" strokeWidth={15} strokeLinecap="round" strokeLinejoin="round"
+        pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - k} opacity={0.95} />
+      <polyline points={line} fill="none" stroke={col} strokeWidth={8} strokeLinecap="round" strokeLinejoin="round"
+        pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - k} />
+      <circle cx={head[0]} cy={head[1]} r={12} fill={col} stroke="#fffdf6" strokeWidth={4} />
+    </svg>
+  );
+};
+
 export const DocumentCard = ({doc, frame, durationInFrames, seed}: {
   doc: ArchiveDocument; frame: number; durationInFrames: number; seed: string;
 }) => {
@@ -94,7 +121,7 @@ export const DocumentCard = ({doc, frame, durationInFrames, seed}: {
   // reading size: a printed line about LINE_PX tall, the page between MIN_W and MAX_W wide, dark room left and right
   const hs = marks.flatMap((m) => m.rects.map((r) => r[3])).sort((a, b) => a - b);
   const lineH = hs.length ? hs[Math.floor(hs.length / 2)] : 0.02;
-  const W = Math.max(MIN_W, Math.min(MAX_W, (LINE_PX / lineH) * doc.aspect));
+  const W = doc.width ?? Math.max(MIN_W, Math.min(MAX_W, (LINE_PX / lineH) * doc.aspect));
   const H = W / doc.aspect;
   const px = marks.map((m) => m.rects.map(([x, y, w, h]) => ({x: x * W, y: y * H, w: w * W, h: h * H})));
 
@@ -132,6 +159,7 @@ export const DocumentCard = ({doc, frame, durationInFrames, seed}: {
           <Img src={staticFile(doc.photo)} style={{position: 'absolute', left: 0, top: 0, width: W, height: H,
             filter: 'contrast(1.06) brightness(1.02)'}} />
           {marks.map((m, i) => <Mark key={i} m={m} rects={px[i]} frame={frame} fps={fps} id={`${seed}-${i}`} />)}
+          {(doc.traces ?? []).map((t, i) => <Trace key={`t${i}`} t={t} W={W} H={H} frame={frame} fps={fps} />)}
         </div>
       ) : null}
       {doc.source ? (
