@@ -720,11 +720,12 @@ for sid, dur, line in held:
         E(line)
 
 # the big typewriter line never lies across a print's edge (producer, Japan oil 6:34 2026-11-15: the "$" of
-# "$30 million" sat on the photo's border - the typewriter number is wide)
+# "$30 million" sat on the photo's border - the typewriter number is wide); handwriting never touches a print
+# (Rome 2026-11-28: "Varus trusted him" ran onto the relief)
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from fixfit import clashes
 for fn, sid, text, ps in clashes(ROOT):
-    E(f'{sid}: the big line "{text}" lies across the edge of the print {ps}: move it onto clear wall or make it '
+    E(f'{sid}: the words "{text}" (big line or handwriting) lie on the print {ps}: move them onto clear wall or make them '
       f'smaller (python tools/fixfit.py moves them all)')
 
 for w in warns:

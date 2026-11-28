@@ -8,6 +8,10 @@ room it makes the print a little smaller, away from the words. A line that lies 
 (it was put on the picture on purpose). It rewrites x / y / size (and the print's w / x / y) in the timeline.
 tools/validate.py errors on what is left.
 
+Handwriting (HandNote) belongs on the wall too: its words may not touch a print at all, not even inside it (producer,
+Rome 2026-11-28: "Varus trusted him" ran onto the relief print). They move to the nearest clear wall at the same
+size, smaller only when the wall is narrow; the arrow keeps its target (it starts from wherever the words are).
+
     python tools/fixfit.py [--root .] [--dry-run]
 """
 import pathlib
@@ -20,6 +24,7 @@ EDGE = 50  # clear frame edge, px
 SCENE = re.compile(r"\{id:\s*'([^']+)',\s*from:\s*([\d.]+),\s*to:\s*([\d.]+)")
 PRINT = re.compile(r'<PhotoPrint\b((?:[^>"{]|"[^"]*"|\{\[.*?\]\}|\{\{.*?\}\}|\{[^{}]*\})*?)/?>', re.S)
 BIG = re.compile(r'<BigSerif\b((?:[^>"\'{]|"[^"]*"|\'[^\']*\'|\{[^{}]*\})*?)/>', re.S)
+HAND = re.compile(r'<HandNote\b((?:[^>"\'{]|"[^"]*"|\'[^\']*\'|\{\[.*?\]\}|\{\{.*?\}\}|\{[^{}]*\})*?)/>', re.S)
 _asp = {}
 
 
@@ -83,6 +88,57 @@ def text_box(x, y, w, h, anchor):
     return left, y - h / 2, left + w, y + h / 2
 
 
+def hand_box(x, y, text, sub, size, rot=-3):
+    """(left, top, right, bottom) px of a HandNote's words, as src/layers/Print.tsx draws them (Kalam, left/top at x/y,
+    tilted around the left middle)"""
+    import math
+    bw = max(len(text) * size * 0.33, len(sub) * size * 0.62 * 0.33 + 12)
+    bh = size * 0.9 + (size * 0.62 * 1.25 + 6 if sub else 0)
+    t = abs(math.sin(math.radians(rot))) * bw
+    return x - 6, y - t - 6, x + bw + 6, y + bh + t + 6
+
+
+def touches(b, r, gap=NEAR):
+    return b[0] < r[2] + gap and b[2] > r[0] - gap and b[1] < r[3] + gap and b[3] > r[1] - gap
+
+
+def hands(body):
+    """[(match, text, sub, x, y, size, rot)] for the HandNotes in one scene"""
+    out = []
+    for m in HAND.finditer(body):
+        at_ = m.group(1)
+        text, x, y = txt(at_, 'text'), num(at_, 'x'), num(at_, 'y')
+        if text is None or x is None or y is None:
+            continue
+        out.append((m, text, txt(at_, 'sub') or '', x, y, num(at_, 'size', 120), num(at_, 'rot', -3)))
+    return out
+
+
+def hand_refit(x, y, size, text, sub, rot, rects):
+    """(x, y, size) for the words on clear wall nearest to where they were; None if the wall has no room"""
+    z = size
+    while z >= 60:
+        b = hand_box(0, 0, text, sub, z, rot)
+        w, h, ox, oy = b[2] - b[0], b[3] - b[1], b[0], b[1]  # box size and its offset from (x, y)
+        cands = [(x, y)]
+        for r in rects:
+            cands += [(r[2] + GAP - ox, y), (r[0] - GAP - w - ox, y), (x, r[3] + GAP - oy), (x, r[1] - GAP - h - oy)]
+        best = None
+        for nx, ny in cands:
+            nx = min(max(nx, EDGE - ox), 1920 - EDGE - w - ox)
+            ny = min(max(ny, EDGE - oy), 1080 - EDGE - h - oy)
+            bx = (nx + ox, ny + oy, nx + ox + w, ny + oy + h)
+            if any(touches(bx, r, GAP - 2) for r in rects):
+                continue
+            d = abs(nx - x) + abs(ny - y)
+            if best is None or d < best[0]:
+                best = (d, nx, ny)
+        if best:
+            return round(best[1]), round(best[2]), round(z)
+        z *= 0.94
+    return None
+
+
 def crosses(b, r, gap=NEAR):
     """the words touch the print (or its margin) without lying wholly inside it"""
     near = b[0] < r[2] + gap and b[2] > r[0] - gap and b[1] < r[3] + gap and b[3] > r[1] - gap
@@ -115,6 +171,12 @@ def clashes(root):
                 bx = text_box(x, y, w, h, txt(at_, 'anchor') or 'center')
                 for ps, r in prints:
                     if crosses(bx, r):
+                        out.append((f.name, sid, text, ps))
+                        break
+            for m, text, sb, x, y, z, rot in hands(body) if prints else []:
+                bx = hand_box(x, y, text, sb, z, rot)
+                for ps, r in prints:
+                    if touches(bx, r):
                         out.append((f.name, sid, text, ps))
                         break
     return out
@@ -215,11 +277,26 @@ def main():
                 edits.append((s0 + m.start(1), s0 + m.end(1), new))
                 moved += 1
                 print(f'{f.name} {sid}: "{text}" x {x:.0f}->{nx} y {y:.0f}->{ny} size {size:.0f}->{nz}')
+            for m, text, sb, x, y, z, rot in hands(body) if rects else []:
+                if not any(touches(hand_box(x, y, text, sb, z, rot), r) for r in rects):
+                    continue
+                fit = hand_refit(x, y, z, text, sb, rot, rects)
+                if not fit:
+                    stuck += 1
+                    print(f'{f.name} {sid}: handwriting "{text}" has no clear wall beside the print - move or shrink the print')
+                    continue
+                new = m.group(1)
+                for k, old, v in (('x', x, fit[0]), ('y', y, fit[1]), ('size', z, fit[2])):
+                    if v != old:
+                        new = setnum(new, k, v)
+                edits.append((s0 + m.start(1), s0 + m.end(1), new))
+                moved += 1
+                print(f'{f.name} {sid}: handwriting "{text}" x {x:.0f}->{fit[0]} y {y:.0f}->{fit[1]} size {z:.0f}->{fit[2]}')
         if edits and not a.dry_run:
             for st, en, rep in sorted(edits, reverse=True):
                 src = src[:st] + rep + src[en:]
             f.write_text(src, encoding='utf8')
-    print(f'{moved} big lines moved clear of a print' + (f', {stuck} need the print moved' if stuck else '') + (' (dry run)' if a.dry_run else ''))
+    print(f'{moved} big lines / handwritten notes moved clear of a print' + (f', {stuck} need the print moved' if stuck else '') + (' (dry run)' if a.dry_run else ''))
 
 
 if __name__ == '__main__':
