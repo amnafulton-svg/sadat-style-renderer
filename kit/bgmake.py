@@ -1,4 +1,5 @@
-"""Since 2026-11-28 the darks are FIXED kit textures (bg_graphite + bg_midnight, producer: GPT-tinted purple/brown
+"""NOT USED since 2026-11-29: all walls are fixed grid textures in template/src/lib/bgset.json (navy, petrol, steel +
+grid paper, producer pick). Before: since 2026-11-28 the darks were FIXED kit textures (bg_graphite + bg_midnight, producer: GPT-tinted purple/brown
 walls "don't feel premium at all"); GPT still makes the light one. Older note: three backgrounds made by GPT for one video (producer 2026-11-25: "for every new video gpt makes 3 backgrounds
 that match the energy of the video topic", inside the channel's family mood from kit/bgfamilies.json).
 

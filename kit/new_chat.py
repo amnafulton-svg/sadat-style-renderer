@@ -101,12 +101,9 @@ sys.path.insert(0, str(KIT))
 from chartlook import assign as assign_chart_look, assign_cut  # noqa: E402
 print('chart design', assign_chart_look(proj, proj.parent, a.chart_look))
 print('cut-out layout', assign_cut(proj, proj.parent))
-if not a.no_backgrounds:  # 3 GPT backgrounds for this video, made while npm/words/the chat's film search run (kit/bgmake.py)
-    (proj / '_work').mkdir(exist_ok=True)
-    subprocess.Popen([str(PY), str(KIT / 'bgmake.py'), str(proj), '--channel', a.channel], cwd=proj,
-                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=open(proj / '_work/bgmake.err', 'ab'),
-                     start_new_session=True)
-    print('backgrounds: GPT is making 3 in the background (_work/backgrounds/bgmake.log)')
+# walls are fixed kit textures since 2026-11-29 (producer picked grid A navy, B petrol, E steel + L grid paper):
+# src/lib/bgset.json comes with the template, kit/bgmake.py (GPT walls) is no longer started
+print('backgrounds: fixed grid walls (navy, petrol, steel + grid paper)')
 narr = proj / 'public/audio/narration.mp3'
 if voice.suffix.lower() == '.mp3':
     shutil.copy2(voice, narr)
