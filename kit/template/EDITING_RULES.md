@@ -44,6 +44,7 @@ Moving between these three planes means something. Film → board says "now look
 | 6 | Prints | `PhotoPrint` (`layers/Print.tsx`) | A named person, place or object. A print can hold moving film (`film` prop) |
 | 6b | Full-screen photo | `FullPhoto` (`layers/Film.tsx`) | **HOUSE:** a shot with one photo that holds up full screen: fills the frame, slow zoom in |
 | 6c | Cut-out stage | `Cutout`, `Tag`, `LightStage`, `GridStage`, `Balance`, `Rung` (`layers/Cutout.tsx`) | Sides, rivals, weighing or ranking: real cut-outs with a coloured side edge and a tag, a newcomer in another colour (sec. 3, step 4d) |
+| 6d | Numbers as things | `CountUp`, `CoinRow`, `FillCoin`, `CoinTower`, `CoinLane`, `RealScale` (`layers/Numbers.tsx`) | A figure counting onto its word, or the real objects it counts (sec. 3, step 5) |
 | 7 | Annotations | `PhotoPrint hand=`, `HandNote` (arrow at a person only), `SideLine`, `PhotoPrint names=`, `NameStrip`, `RedCircle`, `BlackTag`, `DateTag`, `KraftNote`, `Badge`, `RedX` | Pointing at the detail the narration names |
 | 8 | Type | `BigSerif`, `Highlight`, `QuoteText`, `ListWords`, `GhostTitle`, `LabelTape` (`layers/Type.tsx`) | The one word to remember. **HOUSE:** `Highlight` (the red bar) only for a real quote from a person or document, in quote marks |
 | 9 | Camera | `Camera` (`layers/Stage.tsx`) | Slow drift over a board (scale 0.95-1.12, at most 3 % per second); prints never move on their own once they land |
@@ -113,6 +114,14 @@ Moving between these three planes means something. Film → board says "now look
    as usual (`highlight: true` on a row makes that one red).
    A `BigSerif` is a plain typewriter line for the one figure the argument rests on: a few in a video, not every
    number the script says (producer, Japan oil 2026-11-15: it was overused).
+   **Numbers as things (producer, 2026-11-30):** one or two numbers → a big number; counts of things → show the
+   things (`layers/Numbers.tsx`): `CountUp` (a figure counting onto each spoken value), `CoinRow` (a count as coins,
+   4.76 = 4 whole + 3/4), `FillCoin` (a share: the coin fills red), `CoinTower` (two amounts as stacks building coin
+   by coin), `CoinLane` (money out of / back into a place, its real print beside the lane), `RealScale` (two amounts
+   weighed on a real scale photo: find one on Commons from the story's era, pans hanging, front view, then
+   `tools/scalecut.py` and open its check image). Use the story's own object (its coin, banknote, barrel, ship: cut
+   with `tools/cutout.py --coin/--object`). Each idea once a video: pick the one this line asks for, not the last
+   one used (validate WARNs on a repeat).
 6. **A list** ("geography, tribe, history") → a fast film or photo cut per item (the item's word as a `LabelTape`
    on it). `ListWords` / `KraftNote` only on top of a picture.
 7. **A quote or the argument itself** → film or real photos of what the line is about (its era, its people, its

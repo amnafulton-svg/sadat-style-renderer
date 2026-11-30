@@ -151,7 +151,7 @@ The section workflow found better film than one chat because it planned every se
 - Plane = what the screen is for that line: **film** (it was filmed: events, places, crowds, machines, war, any
   moment after ~1900), **named** (a person: print + names), **geography** (DocMap), **document** (a document the story rests on, such as a law, treaty, letter, telegram, diary or file, gets
   its real scan as a DocCard; a HeadlineCard of the real article is for when the press reported it, never a stand-in
-  for the document), **numbers** (chart, or a figure over film), **list** (one cut per item), **argument** (real film/photos with a
+  for the document), **numbers** (chart, a figure over film, or the real things it counts: layers/Numbers.tsx), **list** (one cut per item), **argument** (real film/photos with a
   highlight; a ChainBoard when the line links several causes or people to one thing). Never a text-only screen.
 - Source ideas = the exact thing seen on this line and 2-3 searches for it (the event, the place, the year, the
   newsreel name), not the video's topic.

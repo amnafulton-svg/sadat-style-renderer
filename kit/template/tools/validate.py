@@ -192,6 +192,11 @@ if END and bare_s > 0.05 * END:
 elif bare:
     Wn(f'{len(bare)} text-only screens, {bare_s:.0f} s ({100 * bare_s / max(END, 1):.1f} %): '
        + ', '.join(sid for sid, _, _ in bare))
+for comp in ('CountUp', 'CoinRow', 'FillCoin', 'CoinTower', 'CoinLane', 'RealScale'):
+    num_sc = [sid for sid, fr, to, en, b in scenes if re.search(r'<(?:\w+\.)?' + comp + r'\b', b)]
+    if len(num_sc) > 1:
+        Wn(f'{comp} in {len(num_sc)} scenes ({", ".join(num_sc)}): each numbers idea once a video, pick another '
+           f'(CountUp, CoinRow, FillCoin, CoinTower, CoinLane, RealScale, Chart) so it never looks templated')
 cut_sc = [sid for sid, fr, to, en, b in scenes if re.search(r'<Cutout\b', b)]
 if len(cut_sc) > 2:
     E(f'cut-out stage in {len(cut_sc)} scenes ({", ".join(cut_sc)}): at most 2 per video, or it turns into a template')
