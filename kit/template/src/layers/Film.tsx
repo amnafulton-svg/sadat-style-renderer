@@ -84,7 +84,7 @@ export const FullPhoto: React.FC<{src: string; grade?: Grade; focusX?: number; f
   zoom,
 }) => {
   const {frame, durFrames} = useScene();
-  const end = zoom ?? 1 + Math.min(0.1, (0.025 * durFrames) / 25);
+  const end = zoom ?? 1 + Math.min(0.06, (0.025 * durFrames) / 25); // slow push in, up to 6 % (producer 2026-12-02)
   const z = interpolate(frame, [0, durFrames], [1, end], {extrapolateRight: 'clamp'});
   return (
     <AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>

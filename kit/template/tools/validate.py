@@ -19,8 +19,8 @@ ERROR: gaps/overlaps between scenes, last scene not ending at END, a clip missin
        through a line, or running far past it), a date/number tag (DateTag, BigSerif, Highlight, LabelTape, BlackTag)
        landing > 0.6 s after the narrator says it, text (tags, tapes, type, quotes) that is not on screen for
        1 s (0.25 s per word if longer) after it has typed/faded on before its scene cuts, hook included,
-       a shot whose only picture is one PhotoPrint of a wide photo that holds up full screen (aspect >= 1.3,
-       enlarged <= 1.6x to cover 1920x1080) and is not a FullPhoto, a FullPhoto of a photo too small or tall for it,
+       a shot whose only picture is one PhotoPrint of a wide photo that holds up full screen (aspect 1.2-2.2,
+       enlarged <= 1.6x to cover 1920x1080, not a chart/page/letter scan) and is not a FullPhoto, a FullPhoto of a photo too small or tall for it,
        a free BlackTag in a shot with one print (it is the print's tag=), a print caption running off the frame,
        a free NameStrip in a shot with a print (it is the print's names=, hung under the photo), print names
        running off the frame, into the print's black caption, or far wider than the photo,
@@ -428,6 +428,11 @@ except ImportError:
     Wn('full-screen photo check skipped: run with the python that has PIL')
 
 
+# producer 2026-12-02 (glass beta, Ireland): wide photos from 1.2 go full screen; panoramas past 2.2 crop too much,
+# and scans of charts, pages and letters stay prints (their text must stay whole)
+DOCNAME = re.compile(r'listing|newspaper|letter|memo|page|doc|telegram|map|chart|para', re.I)
+
+
 def fill_fit(src):
     """(aspect, enlargement to cover 1920x1080) of public/photos/src, or None"""
     try:
@@ -441,14 +446,14 @@ for sid, fr, to, en, b in scenes if Image else []:
     pics = re.findall(r'<(?:F|Film|PhotoPrint|FullPhoto|DocCard|DocMap|Chart)\b', b)
     for fm in re.finditer(r'<FullPhoto\s+src="([^"]+)"', b):
         f = fill_fit(fm.group(1))
-        if f and (f[0] < 1.25 or f[1] > 2.0):
-            E(f'{sid}: FullPhoto {fm.group(1)} is too {"tall" if f[0] < 1.25 else "small"} for full screen '
+        if f and (f[0] < 1.15 or f[0] > 3.0 or f[1] > 2.0):
+            E(f'{sid}: FullPhoto {fm.group(1)} is too {"tall" if f[0] < 1.15 else "wide" if f[0] > 3.0 else "small"} for full screen '
               f'(aspect {f[0]:.2f}, enlarged {f[1]:.1f}x); find a bigger copy or use a PhotoPrint')
     pp = re.findall(r'<PhotoPrint\s+src="([^"]+)"((?:[^>"]|"[^"]*")*?)(/?)>', b)
     if len(pics) != 1 or len(pp) != 1 or 'film=' in pp[0][1] or not pp[0][2] or '<RedCircle' in b or to - fr < 2:
         continue  # several pictures, moving film in a print, or annotations drawn on the print (a zoom slides it from under a ring)
     f = fill_fit(pp[0][0])
-    if f and f[0] >= 1.3 and f[1] <= 1.6:
+    if f and 1.2 <= f[0] <= 2.2 and f[1] <= 1.6 and not DOCNAME.search(pp[0][0]):
         E(f'{sid}: the only picture is a print of {pp[0][0]}, which holds up full screen (aspect {f[0]:.2f}, '
           f'enlarged {f[1]:.1f}x): use <FullPhoto src="{pp[0][0]}" /> (slow zoom in) instead of PhotoPrint on a wall '
           f'(python tools/fixfull.py converts them all, caption and names included)')
