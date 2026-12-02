@@ -23,7 +23,8 @@ ERROR: gaps/overlaps between scenes, last scene not ending at END, a clip missin
        enlarged <= 1.6x to cover 1920x1080) and is not a FullPhoto, a FullPhoto of a photo too small or tall for it,
        a free BlackTag in a shot with one print (it is the print's tag=), a print caption running off the frame,
        a free NameStrip in a shot with a print (it is the print's names=, hung under the photo), print names
-       running off the frame, into the print's black caption, or far wider than the photo.
+       running off the frame, into the print's black caption, or far wider than the photo,
+       a LabelTape/BlackTag/Highlight/DateTag lying on a face in a photo (tools/faces.py; WARN on film).
        a scene cut > 0.5 s before the narrator's voice starts (read from the audio, tools/voice.py; fix: tools/fixonset.py),
        and in a one-chat project (.onechat, tools/plancheck.py): no plan.md or a sentence without a row, a film line
        of plan.md showing film for under half its time without 3+ logged searches behind its "no film:", fewer than
@@ -45,6 +46,7 @@ ap.add_argument('--hook', type=float, default=35, help='seconds of fast hook mon
 ap.add_argument('--file', default='src/timeline/video.tsx')
 ap.add_argument('--root', default=str(ROOT), help='project folder (default: this one)')
 ap.add_argument('--no-repeats', action='store_true', help='skip the picture-repeat check (needs ffmpeg, PIL, numpy)')
+ap.add_argument('--no-faces', action='store_true', help='skip the text-on-faces check (renders stills, needs OpenCV)')
 ap.add_argument('--repeat-cache', help='hash cache file (default _cache/repeat_hashes.json)')
 a = ap.parse_args()
 ROOT = Path(a.root)
@@ -721,6 +723,11 @@ if not a.no_repeats:
             (E if lv == 'ERROR' else Wn)(msg)
     except ImportError as ex:
         Wn(f'picture-repeat check skipped ({ex}): run with the python that has PIL and numpy')
+# no tag, tape, red bar or date on a face (producer 2026-12-02, Ireland: "why the text is on there faces?")
+if not a.no_faces:
+    import faces  # noqa: E402
+    for lv, msg in faces.check(ROOT, scenes, _label_box):
+        (E if lv == 'ERROR' else Wn)(msg)
 # a held film clip that has its own cuts inside (an edited archive film) is not a stuck shot
 shot_len = sys.modules['repeats'].SHOT_LEN if 'repeats' in sys.modules else {}
 for sid, dur, line in held:
