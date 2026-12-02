@@ -12,9 +12,15 @@ import {Img, interpolate, spring, staticFile} from 'remotion';
 import {useCue, useScene} from '../lib/scene';
 import {FONT, FPS, easeOut} from '../lib/core';
 import SCALES from '../lib/scales.json';
+import INK from '../lib/ink.json';
 
 const RED = '#c0262d';
 const CREAM = '#f2ead8';
+const HOT = '#e8343b'; // CountUp's last figure: a brighter red than the tapes, it has to read on grey pictures
+// tools/fixink.py marks a CountUp whose picture would swallow it ({pop: true}); only those get the text shadow
+// (producer, Ireland 2026-12-02: "add the shadow when the text is not visible"; never a dark patch behind it)
+const POP = '0 0 2px rgba(0,0,0,0.9), 0 3px 10px rgba(0,0,0,0.85), 0 0 28px rgba(0,0,0,0.6)';
+const popOf = (key: string) => !!(INK as Record<string, {pop?: boolean}>)[key]?.pop;
 
 /** value at this frame: holds each step, rolls to the next on its cue */
 const useSteps = (steps: {at: number; v: number}[], dur = 1.1) => {
@@ -44,14 +50,14 @@ export const CountUp: React.FC<{steps: {at: number; v: number; label?: string}[]
   const hot = frame >= cue(last.at) && steps.length > 1;
   return (
     <div style={{position: 'absolute', left: x, top: y, transform: `translate(${align === 'center' ? '-50%' : '0'}, -50%) translateY(${(1 - p) * 30}px)`,
-      opacity: p, textAlign: align, color}}>
+      opacity: p, textAlign: align, color, textShadow: popOf(`CountUp|${steps[0].at}|${x}|${y}`) ? POP : undefined}}>
       {label && <div style={{fontFamily: FONT.type, fontSize: 46, letterSpacing: 4, opacity: 0.85, marginBottom: 6}}>{label}</div>}
-      <div style={{fontFamily: FONT.didone, fontWeight: 900, fontSize: size, lineHeight: 1, color: hot ? RED : color, whiteSpace: 'nowrap',
+      <div style={{fontFamily: FONT.didone, fontWeight: 900, fontSize: size, lineHeight: 1, color: hot ? HOT : color, whiteSpace: 'nowrap',
         fontVariantNumeric: 'tabular-nums'}}>
         {prefix}{v.toFixed(decimals)}{suffix}
         {unit && <span style={{fontSize: size * 0.38, marginLeft: 22, color}}>{unit}</span>}
       </div>
-      {sub && <div style={{fontFamily: FONT.type, fontSize: 42, letterSpacing: 3, marginTop: 14, opacity: 0.85}}>{sub}</div>}
+      {sub && <div style={{fontFamily: FONT.type, fontSize: 42, fontWeight: 700, letterSpacing: 3, marginTop: 14}}>{sub}</div>}
     </div>
   );
 };

@@ -8,6 +8,10 @@ components read. On a grey or patchy picture a note stays warm white and gets a 
 takes the other tone, and red when neither shows. Nothing in the timeline is edited. Run it after the pictures and
 the notes' places are settled, and again after moving a note or changing its picture.
 
+CountUp (the big counting figure) keeps its colours, but where the picture under the figure or its line would swallow
+them (a light sky under the cream, dark grey under the red), it gets a text shadow: {pop: true} under the key
+"CountUp|<first at>|x|y" (producer, Ireland 2026-12-02: shadow only when the text is not visible, no patch behind).
+
     python tools/fixink.py [--root .] [--dry-run]
 """
 import argparse
@@ -100,13 +104,41 @@ for f in sorted((ROOT / 'src/timeline').rglob('*.tsx')):
         items.append(dict(kind=kind, key=f'{text}|{jsnum(t)}', text=text, box=box, frm=pair(at_, 'from'), to=pair(at_, 'to'),
                           bend=num(at_, 'bend', 50), time=round(max(start + 0.04, t - 0.24), 2), file=f.name))
 
-if not items:
-    print('fixink: no HandNote or BigSerif in the timeline')
+CU = re.compile(r'<CountUp\b((?:[^>"\'{]|"[^"]*"|\'[^\']*\'|\{\[[^\]]*\]\}|\{[^{}]*\})*?)/>', re.S)
+counts = []
+for f in sorted((ROOT / 'src/timeline').rglob('*.tsx')):
+    src = f.read_text(encoding='utf8')
+    for m in CU.finditer(src):
+        at_ = m.group(1)
+        x, y = num(at_, 'x'), num(at_, 'y')
+        ats = [float(v) for v in re.findall(r'\bat:\s*(-?[\d.]+)', at_)]
+        vs = [float(v) for v in re.findall(r'\bv:\s*(-?[\d.]+)', at_)]
+        if x is None or y is None or not ats:
+            continue
+        starts = re.findall(r'\bfrom:\s*([\d.]+)', src[:m.start()])
+        start = float(starts[-1]) if starts else 0.0
+        z, dec = num(at_, 'size', 230), int(num(at_, 'decimals', 0))
+        chars = len((raw(at_, 'prefix') or '') + f'{max(vs or [0], key=abs):.{dec}f}' + (raw(at_, 'suffix') or ''))
+        sub = raw(at_, 'sub') or ''
+        lab = max([len(v) for v in re.findall(r"label:\s*'([^']*)'", at_)] + [0])
+        w = max(chars * z * 0.62, len(sub) * 42 * 0.68)
+        h = (46 * 1.2 + 6 if lab else 0) + z + (42 * 1.2 + 14 if sub else 0)
+        an = raw(at_, 'align') or 'left'
+        left = x - w / 2 if an == 'center' else x
+        top = y - h / 2 + (46 * 1.2 + 6 if lab else 0)
+        boxes = [((left, top + z * 0.12, left + chars * z * 0.62, top + z * 0.92), 'num')]
+        if sub:
+            boxes.append(((left, top + z + 14, left + len(sub) * 42 * 0.68, top + z + 14 + 42), 'sub'))
+        counts.append(dict(key=f'CountUp|{jsnum(ats[0])}|{jsnum(x)}|{jsnum(y)}', boxes=boxes, hot=len(ats) > 1,
+                           time=round(max(start + 0.04, ats[0] - 0.24), 2), file=f.name))
+
+if not items and not counts:
+    print('fixink: no HandNote, BigSerif or CountUp in the timeline')
     raise SystemExit(0)
 
 tmp = ROOT / 'out' / '_ink'
 shutil.rmtree(tmp, ignore_errors=True)
-times = sorted({i['time'] for i in items})
+times = sorted({i['time'] for i in items + counts})
 r = subprocess.run(['node', 'tools/stills.mjs', str(tmp), *[f'{t:.2f}' for t in times]], cwd=ROOT, capture_output=True, text=True)
 if r.returncode:
     raise SystemExit(f'fixink: stills failed\n{r.stderr[-1500:]}')
@@ -176,7 +208,33 @@ for it in items:
     out[it['key']] = e
     print(note)
 
+
+
+def pixels(g, x0, y0, x1, y1):
+    xa, xb = max(0, int(x0 * K)), min(W, int(x1 * K) + 1)
+    ya, yb = max(0, int(y0 * K)), min(H, int(y1 * K) + 1)
+    return [v / 255 for y in range(ya, yb) for v in g[y * W + xa:y * W + xb]] or [0.5]
+
+
+CREAM_L, HOT_L = 0.92, 0.42  # how bright the figure's cream and its last red read in grey
+for c in counts:
+    g = cache.get(c['time']) or cache.setdefault(c['time'], gray(c['time']))
+    worst, why = 9.0, ''
+    for box, part in c['boxes']:
+        px = pixels(g, *box)
+        for tone, name in [(CREAM_L, 'cream')] + ([(HOT_L, 'red')] if part == 'num' and c['hot'] else []):
+            d = pct([abs(tone - v) for v in px], 0.15)  # the closest 15 % of the picture under the letters
+            d += 0.0 if name == 'cream' else 0.08  # red also stands out by its colour, so it may sit closer in grey
+            if d < worst:
+                worst, why = d, f'{name} {part}'
+    pop = worst < 0.3
+    if pop:
+        out[c['key']] = {'pop': True}
+    print(f"CountUp  {c['key'][8:36]:28} closest {worst:.2f} ({why}) -> {'text shadow' if pop else 'reads as is'}")
+
 if not a.dry_run:
     (ROOT / 'src/lib/ink.json').write_text(json.dumps(out, indent=1, ensure_ascii=False) + '\n', encoding='utf8')
     print(f'fixink: {len(out)} written to src/lib/ink.json')
+    (ROOT / '_cache').mkdir(exist_ok=True)
+    (ROOT / '_cache/fixink_counts.json').write_text(json.dumps(sorted(c['key'] for c in counts)))
 shutil.rmtree(tmp, ignore_errors=True)

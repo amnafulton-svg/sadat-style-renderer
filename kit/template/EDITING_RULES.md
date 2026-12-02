@@ -204,6 +204,9 @@ A transition used for decoration means nothing, so most changes are hard cuts.
   picture under each one and writes src/lib/ink.json: warm white on a dark picture, dark ink on a bright one,
   (never a dark patch or circle behind the words), and the arrow in the pen's colour
   unless that would not show (then the other tone, or red). Nothing in the timeline changes.
+  `CountUp` keeps its colours; fixink measures the picture under the figure and its line, and where it would
+  swallow them (light sky under the cream, grey under the red) the figure gets a text shadow, nothing behind it
+  (producer, Ireland 2026-12-02). validate errors on a CountUp fixink has not measured.
   Labels always draw above prints, so a print landing later never hides a bar.
 - **HOUSE: `DateTag` sits in a top corner (producer, 2026-11-05)**, top left by itself, never mid-frame over a face
   or the thing to see; if a face or the subject is in the top left, give it `corner="right"`. (x/y are ignored.)

@@ -733,6 +733,21 @@ if not a.no_faces:
     import faces  # noqa: E402
     for lv, msg in faces.check(ROOT, scenes, _label_box):
         (E if lv == 'ERROR' else Wn)(msg)
+# CountUp: fixink.py decides where the figure needs its text shadow (producer 2026-12-02); it must have measured each one
+try:
+    _seen = set(json.loads((ROOT / '_cache/fixink_counts.json').read_text()))
+except Exception:  # noqa: BLE001
+    _seen = set()
+for sid, fr, to, en, b in scenes:
+    for _m in re.finditer(r'<CountUp\b((?:[^>"\'{]|"[^"]*"|\'[^\']*\'|\{\[[^\]]*\]\}|\{[^{}]*\})*?)/>', b, re.S):
+        _a = _m.group(1)
+        _at = re.search(r'\bat:\s*(-?[\d.]+)', _a)
+        _x, _y = re.search(r'\bx=\{\s*(-?[\d.]+)', _a), re.search(r'\by=\{\s*(-?[\d.]+)', _a)
+        if _at and _x and _y:
+            _j = lambda v: str(int(float(v))) if float(v) == int(float(v)) else repr(float(v))
+            if f'CountUp|{_j(_at.group(1))}|{_j(_x.group(1))}|{_j(_y.group(1))}' not in _seen:
+                E(f'{sid}: CountUp at {_at.group(1)} not measured: run python tools/fixink.py (it adds the text shadow where '
+                  f'the picture would swallow the figure)')
 # a held film clip that has its own cuts inside (an edited archive film) is not a stuck shot
 shot_len = sys.modules['repeats'].SHOT_LEN if 'repeats' in sys.modules else {}
 for sid, dur, line in held:
