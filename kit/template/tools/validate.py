@@ -182,7 +182,11 @@ for sid, fr, to, en, b in scenes:
         (E if gap > 4.5 else Wn)(f'{sid}: empty chart for {gap:.1f} s (axis up at {start}, first value at {min(ats)}); '
                                  f'land the first value within 3 s or start the chart later')
 # no slideshow: type alone on Black/ConcreteWall/Paper (no film, print, document, map or chart under it)
-PIC = re.compile(r'<(F|Film|PhotoPrint|FullPhoto|DocCard|DocMap|Chart|Cutout)\b')
+# this video's motion scenes (src/timeline/motion/, step 5) replace Chart as the numbers plane: they count as pictures
+_MOTC = sorted({m.group(1) for p in (ROOT / 'src/timeline/motion').glob('*.tsx')
+                for m in re.finditer(r'export\s+(?:const|function)\s+([A-Z]\w*)', p.read_text(encoding='utf8'))})
+PIC = re.compile(r'<(F|Film|PhotoPrint|FullPhoto|DocCard|DocMap|Chart|Cutout'
+                 + ''.join('|' + c for c in _MOTC) + r')\b')
 bare = [(sid, fr, to) for sid, fr, to, en, b in scenes if not PIC.search(b)]
 for (s1, f1, t1), (s2, f2, t2) in zip(bare, bare[1:]):
     if abs(t1 - f2) < 0.001:
@@ -194,11 +198,29 @@ if END and bare_s > 0.05 * END:
 elif bare:
     Wn(f'{len(bare)} text-only screens, {bare_s:.0f} s ({100 * bare_s / max(END, 1):.1f} %): '
        + ', '.join(sid for sid, _, _ in bare))
-for comp in ('CountUp', 'CoinRow', 'FillCoin', 'CoinTower', 'CoinLane', 'RealScale'):
-    num_sc = [sid for sid, fr, to, en, b in scenes if re.search(r'<(?:\w+\.)?' + comp + r'\b', b)]
-    if len(num_sc) > 1:
-        Wn(f'{comp} in {len(num_sc)} scenes ({", ".join(num_sc)}): each numbers idea once a video, pick another '
-           f'(CountUp, CoinRow, FillCoin, CoinTower, CoinLane, RealScale, Chart) so it never looks templated')
+# numbers = this video's own motion design (producer 2026-12-12: no charts, no lone big number, no fixed template)
+for sid, fr, to, en, b in scenes:
+    for comp in ('Chart', 'CountUp', 'CoinRow', 'FillCoin', 'CoinTower', 'CoinLane', 'RealScale'):
+        if re.search(r'<(?:\w+\.)?' + comp + r'\b', b):
+            E(f'{sid}: <{comp}> as a number scene: numbers are this video\'s own motion design (EDITING_RULES step 5), '
+              f'built in src/timeline/motion/ (kit parts may be used inside it)')
+    for bm in re.finditer(r'<BigSerif\b[^>]*?\btext=\{?["\'`]([^"\'`]*)', b):
+        if re.search(r'\d', bm.group(1)) and not re.fullmatch(r'\s*\d{4}s?\s*', bm.group(1)):
+            E(f'{sid}: BigSerif "{bm.group(1)}" is a big number standing alone (rejected): act the figure out in a '
+              f'motion scene (EDITING_RULES step 5)')
+_mdir = ROOT / 'src/timeline/motion'
+_mot = sorted(_mdir.glob('*.tsx')) if _mdir.is_dir() else []
+_mmd = ROOT / 'motion.md'
+_plan = (ROOT / 'plan.md').read_text(encoding='utf8') if (ROOT / 'plan.md').exists() else ''
+_nrows = [l for l in _plan.splitlines() if re.match(r'\|[^|]*\|[^|]*\|[^|]*\|\s*\**numbers', l, re.I)]
+if (_mot or _nrows) and not (_mmd.exists() and _mmd.read_text(encoding='utf8').strip()):
+    E('motion.md is missing: write this video\'s own motion idea and look first (EDITING_RULES step 5)')
+for _p in _mot:
+    if re.search(r'(?:<|const\s+|function\s+)\w*Stamp\b|rubber.?stamp', _p.read_text(encoding='utf8'), re.I):
+        E(f'{_p.name}: a rubber stamp (rejected 2026-12-12, red stamps look like an AI edit): let the thing itself '
+          f'show the figure (EDITING_RULES step 5)')
+if _nrows and not _mot:
+    E(f'{len(_nrows)} numbers rows in plan.md but no motion scenes in src/timeline/motion/ (EDITING_RULES step 5)')
 cut_sc = [sid for sid, fr, to, en, b in scenes if re.search(r'<Cutout\b', b)]
 if len(cut_sc) > 2:
     E(f'cut-out stage in {len(cut_sc)} scenes ({", ".join(cut_sc)}): at most 2 per video, or it turns into a template')

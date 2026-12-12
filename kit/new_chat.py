@@ -110,6 +110,18 @@ if voice.suffix.lower() == '.mp3':
 else:
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(voice), '-c:a', 'libmp3lame', '-b:a', '192k', str(narr)], check=True)
 
+_past = sorted((m for m in proj.parent.glob('*/motion.md') if m.parent != proj),
+               key=lambda m: m.stat().st_mtime, reverse=True)[:12]
+_ideas = []
+for _m in _past:
+    _l = next((l.strip('# ').strip() for l in _m.read_text(encoding='utf8', errors='replace').splitlines() if l.strip()), '')
+    if _l:
+        _ideas.append(f'  - {_m.parent.name[:40]}: {_l[:160]}')
+        _fw = next((l.strip(' -*') for l in _m.read_text(encoding='utf8', errors='replace').splitlines()
+                    if l.lower().lstrip(' -*').startswith(('figures', 'how a figure'))), '')
+        if _fw:
+            _ideas.append(f'    figures: {_fw[:160]}')
+MOTION = '\n'.join(_ideas) or '  - (none yet)'
 (proj / 'CLAUDE.md').write_text(f'''# {name}
 
 A Sadat-style documentary built in Remotion from this folder, by you, in this one chat.
@@ -198,6 +210,14 @@ The section workflow found better film than one chat because it planned every se
 10. **Handwriting only points at a person.** `HandNote` needs an arrow to someone; a line for a print or photo with
    no person is a `SideLine` (Rome 2026-11-28: handwriting everywhere looked templated).
 {SPEECH}
+## Numbers: your own motion design (producer, 2026-12-12)
+Every video gets its own motion graphics for its numbers, invented for this story: no line or bar charts, no big
+number standing alone, no fixed template (EDITING_RULES step 5; write `motion.md` first, build in
+`src/timeline/motion/`). No red stamps and no floating info boxes (dark panel, thin rule, small caps line, big
+serif figure): every Claude edit had them. Write each figure ON the scene's things in this video's own hand, and
+put a `- **Figures:**` line in motion.md saying how. The last videos used these ideas; never repeat one or its look:
+{MOTION}
+
 ## How the work is split (the producer's choice)
 {SPLIT}
 
@@ -209,11 +229,11 @@ The section workflow found better film than one chat because it planned every se
   "You are the Final check of this Sadat-style video. Read `CLAUDE.md`, `EDITING_RULES.md`, `plan.md` and NOTES.md.
   1. `npx tsc --noEmit` passes. 2. `{PY} tools/validate.py`: zero ERRORs except the one saying the Final check is
   missing (that one clears when you write `_parts/FINAL.md`). 3. Whole-cut review boards: `{PY} tools/board.py`
-  stills every scene mid-scene plus the end frame of every DocMap, Chart and DocCard, 12 per board with the words
+  stills every scene mid-scene plus the end frame of every DocMap, motion scene and DocCard, 12 per board with the words
   spoken over each tile, in `_review/`. Open every board. Per tile: does the picture show what its words say at that
   moment (the thing named, the right era/place/person, and nothing in the frame that fights the line: people doing
   something else, a different kind of programme), nothing clipped, labels readable and not colliding, every red ring (its own 'ring close-up' tile) on the thing its words name with no caption over it, 4:3 film
-  padded, strips on the right person. Also across tiles: the same shot held over several sentences, the same crowd,
+  padded, strips on the right person, every number scene this video's own motion design from motion.md (no chart, no lone big number) with its figures readable and inside the frame. Also across tiles: the same shot held over several sentences, the same crowd,
   room or film shown twice. Fix every flagged tile with small Edits (a wrong shot: search again with
   `tools/source.py`, open only the sheet you take the new in-point from, or use the best real photo), then re-board
   only the fixed range and look again. 4. Run tsc + validate.py once more. Write `_parts/FINAL.md`: what you fixed

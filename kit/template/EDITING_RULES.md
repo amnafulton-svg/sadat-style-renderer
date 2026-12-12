@@ -40,11 +40,11 @@ Moving between these three planes means something. Film → board says "now look
 | 4 | Document | `DocCard` (`layers/Evidence.tsx`) | **HOUSE:** a real scan (law, treaty, letter, newspaper) with the quoted line marked on its word. A real old chart: `trace` draws over its printed line as it is spoken |
 | 4b | News page | `HeadlineCard` (`layers/Headline.tsx`) | A real news article (headline, the line being read) in a browser window with the outlet address, marker on its words |
 | 4c | Chain board | `ChainBoard` (`layers/Chain.tsx`) | Prints (films play inside) pinned on a wall, red string joining causes/people to one thing, camera flying link to link |
-| 5 | Chart | `Chart` (`layers/Evidence.tsx`) | **HOUSE:** real figures said in the script, each landing on its spoken number |
+| 5 | Numbers | your own components in `src/timeline/motion/` (sec. 3, step 5) | **HOUSE:** real figures said in the script, acted out in this video's own motion design, each landing on its spoken number. Never `Chart`, never a lone big number |
 | 6 | Prints | `PhotoPrint` (`layers/Print.tsx`) | A named person, place or object. A print can hold moving film (`film` prop) |
 | 6b | Full-screen photo | `FullPhoto` (`layers/Film.tsx`) | **HOUSE:** a shot with one photo that holds up full screen: fills the frame, slow zoom in |
 | 6c | Cut-out stage | `Cutout`, `Tag`, `LightStage`, `GridStage`, `Balance`, `Rung` (`layers/Cutout.tsx`) | Sides, rivals, weighing or ranking: real cut-outs with a coloured side edge and a tag, a newcomer in another colour (sec. 3, step 4d) |
-| 6d | Numbers as things | `CountUp`, `CoinRow`, `FillCoin`, `CoinTower`, `CoinLane`, `RealScale` (`layers/Numbers.tsx`) | A figure counting onto its word, or the real objects it counts (sec. 3, step 5) |
+| 6d | Numbers as things | `CountUp`, `CoinRow`, `FillCoin`, `CoinTower`, `CoinLane`, `RealScale` (`layers/Numbers.tsx`) | Parts you may use inside your own motion scenes (sec. 3, step 5), never a number scene on their own |
 | 7 | Annotations | `PhotoPrint hand=`, `HandNote` (arrow at a person only), `SideLine`, `PhotoPrint names=`, `NameStrip`, `RedCircle`, `BlackTag`, `DateTag`, `KraftNote`, `Badge`, `RedX` | Pointing at the detail the narration names |
 | 8 | Type | `BigSerif`, `Highlight`, `QuoteText`, `ListWords`, `GhostTitle`, `LabelTape` (`layers/Type.tsx`) | The one word to remember. **HOUSE:** `Highlight` (the red bar) only for a real quote from a person or document, in quote marks |
 | 9 | Camera | `Camera` (`layers/Stage.tsx`) | Slow drift over a board (scale 0.95-1.12, at most 3 % per second); prints never move on their own once they land |
@@ -107,21 +107,34 @@ Moving between these three planes means something. Film → board says "now look
    It is an idea, not a template: people, coins, planes, ships, buildings; in a row, on a `Balance`, on `Rung`s or a
    new arrangement the story asks for. At most 2 scenes per video (validate errors past that).
    `src/lib/cutlayout.json` names this video's layout to start from and the last video's, which you never repeat.
-5. **Numbers the script gives?** → `Chart` (line or bars) landing on the spoken figures, or `BigSerif` for one number
-   **over film or a print** of what the number counts (bank crowds under a bank count, bread lines under jobless %).
-   Two or three figures to compare (`type: 'bars'`, 2-3 rows) play as big numbers that fill the frame, each
-   counting up onto its spoken word with a bar to scale under it: `Chart` does this by itself, write the rows
-   as usual (`highlight: true` on a row makes that one red).
-   A `BigSerif` is a plain typewriter line for the one figure the argument rests on: a few in a video, not every
-   number the script says (producer, Japan oil 2026-11-15: it was overused).
-   **Numbers as things (producer, 2026-11-30):** one or two numbers → a big number; counts of things → show the
-   things (`layers/Numbers.tsx`): `CountUp` (a figure counting onto each spoken value), `CoinRow` (a count as coins,
-   4.76 = 4 whole + 3/4), `FillCoin` (a share: the coin fills red), `CoinTower` (two amounts as stacks building coin
-   by coin), `CoinLane` (money out of / back into a place, its real print beside the lane), `RealScale` (two amounts
-   weighed on a real scale photo: find one on Commons from the story's era, pans hanging, front view, then
-   `tools/scalecut.py` and open its check image). Use the story's own object (its coin, banknote, barrel, ship: cut
-   with `tools/cutout.py --coin/--object`). Each idea once a video: pick the one this line asks for, not the last
-   one used (validate WARNs on a repeat).
+5. **Numbers the script gives? → this video's own motion design (producer, 2026-12-12).** No line or bar charts and
+   no big number standing alone: the producer rejected both ("i want real motion graphics not simple chart"), and
+   no fixed template either, so videos never look alike. Before the first number scene write `motion.md`: a first
+   line naming this video's motion idea, then its look (camera, depth, materials, colours, type, how a figure
+   arrives). Invent it from this story's own things and places, and make it new: CLAUDE.md lists the ideas of the
+   last videos, never repeat one or its look. The figure is acted out on the real thing it counts, with a moving
+   camera, depth (CSS 3D: perspective, preserve-3d, layers at different depths) and things that arrive, march, stack,
+   fill, flip, pour, burn or break on their spoken words, the figure counting onto its word as part of the scene.
+   `examples/motion_samples.tsx` shows the level (troops marching onto a tilted relief map, a gauge needle dropping
+   over the plant photo, ballots falling and flipping on a tilted board): the level to reach, never a scene to copy.
+   Build each scene as your own component in `src/timeline/motion/` (one file per idea, used from the parts). Inside
+   them use any kit part you like (CountUp, coins, cut-outs from `tools/cutout.py`, real photos, maps from `vendor/`)
+   and `lib/fit.ts` (`useFit`) so no figure or label leaves the frame. One idea can carry several of the video's
+   numbers; vary the scenes so no two look alike. Open stills of every motion scene (start, middle, end) and fix
+   what is cut off, unreadable or covered before you move on.
+   No rubber stamps or tilted red boxed words ("SOLD OUT", "-84%", producer 2026-12-12: they look like an AI
+   edit): the figure lives in the scene itself (the tape, the board, the counter, the pile).
+   No floating info boxes either: a dark panel with a thin coloured rule, a small letter-spaced caps line and a big
+   serif figure under it (producer 2026-12-12: "every claude edit is using it"). Write the figure ON the scene's
+   things, in this video's own hand: chalk on the slate, a paper price tag tied to the pan, ink in the ledger, paint
+   on the wall, a brass plate on the base, a lit sign, the newspaper's own type. motion.md names how this video's
+   figures are written, and it differs from the last videos' (CLAUDE.md).
+   Number scenes built around a real object (a brass balance, a tower, a vault, a pile of coins) are made in real 3D
+   by default (producer 2026-12-12): @remotion/three (ThreeCanvas, useCurrentFrame for all motion, no useFrame) with
+   three and @react-three/fiber, already installed. Lit, with materials and shadows, the camera moving slowly. Text
+   on a 3D object is drawn on a CanvasTexture (tag, plate, sign) so it sits on the object. The objects and the look
+   are still this video's own. Keep 3D to the number scenes (it renders slower); maps, scans and film stay as they are.
+   A real old chart named in the script still goes on a `DocCard` with `trace` (step above).
 6. **A list** ("geography, tribe, history") → a fast film or photo cut per item (the item's word as a `LabelTape`
    on it). `ListWords` / `KraftNote` only on top of a picture.
 7. **A quote or the argument itself** → film or real photos of what the line is about (its era, its people, its
