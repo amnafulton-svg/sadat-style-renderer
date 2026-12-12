@@ -45,6 +45,8 @@ export type HistoricalRoute = {
   startAt?: number;
   endAt?: number;
   vehicle?: 'ship' | 'train' | 'plane' | 'submarine';
+  /** a measurement ruler instead of a journey line (auto for a 2-point route labelled with a distance) */
+  measure?: boolean | 'dim' | 'ruler';
 };
 
 export type MapBasemap = {

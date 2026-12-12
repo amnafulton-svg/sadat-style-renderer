@@ -19,6 +19,7 @@ import type {HistoricalMapPlace, HistoricalMapSpec, MapCoordinate} from './types
 import {PROJECTION, polyline, pointAt, partialD, sampleRoute, toD, Vehicle} from './DocumentaryMap';
 import type {Pt} from './DocumentaryMap';
 import {ROUTE_COLORS, RETIRED_GOLDS} from './Palette';
+import {Measure, measureLook, placeAvoid} from './Measure';
 
 const W = 1920;
 const H = 1080;
@@ -477,6 +478,12 @@ const Overlay: React.FC<{
     const start = r.startAt ?? 0.08;
     const end = Math.max(start + 0.08, r.endAt ?? 0.72);
     const prog = interpolate(life, [start, end], [0, 1], {...clamp01, easing: Easing.inOut(Easing.cubic)});
+    const look = measureLook(r);
+    if (look) {
+      const sp = sampleRoute(r);
+      nodes.push(<Measure key={`ms-${r.id}`} uid={`s-${r.id}`} a={toScreen(sp[0])} b={toScreen(sp[sp.length - 1])} progress={prog} label={r.label} look={look} labelAt={(spec.routes ?? []).filter((x) => measureLook(x)).length > 1 ? 0.72 : 0.5} avoid={placeAvoid((spec.places ?? []).map((pl) => ({pl, s: toScreen(pl.coordinates)})))} />);
+      return;
+    }
     const line = polyline(sampleRoute(r).map((m) => {
       const s = toScreen(m);
       return [s.x, s.y] as Pt;

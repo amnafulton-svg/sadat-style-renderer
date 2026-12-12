@@ -7,6 +7,7 @@ import type {CSSProperties, ReactNode} from 'react';
 import type {FeatureCollection, Geometry} from 'geojson';
 import type {ArchiveScene, HistoricalMapPlace, HistoricalMapSpec, HistoricalRoute, MapCoordinate} from './types';
 import {ACCENT, ROUTE_COLORS, RETIRED_GOLDS} from './Palette';
+import {Measure, measureLook, placeAvoid} from './Measure';
 
 // "Real documentary" map: NASA Blue Marble terrain on a tilted 3D ground plane,
 // flat keylined routes that draw on, upright pins with callouts, moving vehicles.
@@ -89,7 +90,7 @@ export const sampleRoute = (route: HistoricalRoute): Pt[] => {
     const dx = b[0] - a[0];
     const dy = b[1] - a[1];
     const d = Math.max(0.001, Math.hypot(dx, dy));
-    const bend = d * 0.14;
+    const bend = measureLook(route) ? 0 : d * 0.14; // a measurement is a straight ruler
     const c: Pt = [(a[0] + b[0]) / 2 - (dy / d) * bend, (a[1] + b[1]) / 2 + (dx / d) * bend];
     for (let i = 0; i <= 48; i++) {
       const t = i / 48;
@@ -357,6 +358,7 @@ export const DocumentaryMap = ({
 
             {/* routes */}
             {routes.map(({route, progress, line, color, head, behind}) => {
+              if (measureLook(route)) return null; // drawn upright in the overlay below
               const d = partialD(line, progress);
               const full = toD(line.pts);
               const angle = (Math.atan2(head[1] - behind[1], head[0] - behind[0]) * 180) / Math.PI;
@@ -415,6 +417,10 @@ export const DocumentaryMap = ({
       {/* upright overlay: vehicles, pins, callouts */}
       {routes.map(({route, progress, head, behind, color, line}) => {
         const nodes: ReactNode[] = [];
+        const look = measureLook(route);
+        if (look) {
+          return [<Measure key={`m-${route.id}`} uid={`${scene.index}-${route.id}`} a={toScreen(project(route.points[0]))} b={toScreen(project(route.points[route.points.length - 1]))} progress={progress} label={route.label} look={look} labelAt={routes.filter((x) => measureLook(x.route)).length > 1 ? 0.72 : 0.5} avoid={placeAvoid((spec.places ?? []).map((pl) => ({pl, s: toScreen(project(pl.coordinates))})))} />];
+        }
         if (route.vehicle && progress > 0.01) {
           const h = toScreen(head);
           const p = toScreen(behind);
