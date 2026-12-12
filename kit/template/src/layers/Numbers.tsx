@@ -11,6 +11,7 @@ import React from 'react';
 import {Img, interpolate, spring, staticFile} from 'remotion';
 import {useCue, useScene} from '../lib/scene';
 import {FONT, FPS, easeOut} from '../lib/core';
+import {roomFor, useFit} from '../lib/fit';
 import SCALES from '../lib/scales.json';
 import INK from '../lib/ink.json';
 
@@ -48,17 +49,32 @@ export const CountUp: React.FC<{steps: {at: number; v: number; label?: string}[]
   for (const s of steps) if (frame >= cue(s.at) - 3 && s.label) label = s.label;
   const last = steps[steps.length - 1];
   const hot = frame >= cue(last.at) && steps.length > 1;
-  return (
-    <div style={{position: 'absolute', left: x, top: y, transform: `translate(${align === 'center' ? '-50%' : '0'}, -50%) translateY(${(1 - p) * 30}px)`,
-      opacity: p, textAlign: align, color, textShadow: popOf(`CountUp|${steps[0].at}|${x}|${y}`) ? POP : undefined}}>
+  const body = (num: string, col: string) => (
+    <>
       {label && <div style={{fontFamily: FONT.type, fontSize: 46, letterSpacing: 4, opacity: 0.85, marginBottom: 6}}>{label}</div>}
-      <div style={{fontFamily: FONT.didone, fontWeight: 900, fontSize: size, lineHeight: 1, color: hot ? HOT : color, whiteSpace: 'nowrap',
+      <div style={{fontFamily: FONT.didone, fontWeight: 900, fontSize: size, lineHeight: 1, color: col, whiteSpace: 'nowrap',
         fontVariantNumeric: 'tabular-nums'}}>
-        {prefix}{v.toFixed(decimals)}{suffix}
+        {prefix}{num}{suffix}
         {unit && <span style={{fontSize: size * 0.38, marginLeft: 22, color}}>{unit}</span>}
       </div>
-      {sub && <div style={{fontFamily: FONT.type, fontSize: 42, fontWeight: 700, letterSpacing: 3, marginTop: 14}}>{sub}</div>}
-    </div>
+      {sub && <div style={{fontFamily: FONT.type, fontSize: 42, fontWeight: 700, letterSpacing: 3, marginTop: 14, whiteSpace: 'nowrap'}}>{sub}</div>}
+    </>
+  );
+  // measured at its widest (the largest value it reaches), so the size holds while it counts
+  const widest = Math.max(...steps.map((s) => Math.abs(s.v)));
+  const [ref, k] = useFit(roomFor(x, align));
+  return (
+    <>
+      <div ref={ref} aria-hidden style={{position: 'absolute', left: 0, top: 0, width: 'max-content', visibility: 'hidden', textAlign: align}}>
+        {body(widest.toFixed(decimals), color)}
+      </div>
+      <div style={{position: 'absolute', left: x, top: y, width: 'max-content',
+        transform: `translate(${align === 'center' ? '-50%' : '0'}, -50%) translateY(${(1 - p) * 30}px) scale(${k})`,
+        transformOrigin: align === 'center' ? 'center' : 'left center',
+        opacity: p, textAlign: align, color, textShadow: popOf(`CountUp|${steps[0].at}|${x}|${y}`) ? POP : undefined}}>
+        {body(v.toFixed(decimals), hot ? HOT : color)}
+      </div>
+    </>
   );
 };
 

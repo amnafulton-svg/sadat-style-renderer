@@ -77,7 +77,7 @@ const SKINS: Record<LookId, Skin> = {
   },
 };
 
-const pickLook = (chart: ArchiveChart): LookId => {
+export const pickLook = (chart: ArchiveChart): LookId => {
   const l = String(chart.look ?? (videoLook as {look?: string}).look ?? 'A').toUpperCase();
   return l === 'B' || l === 'C' ? l : 'A';
 };

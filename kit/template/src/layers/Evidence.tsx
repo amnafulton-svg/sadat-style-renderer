@@ -3,13 +3,13 @@
 // Also the data chart (real figures as a line / bars, each landing on its spoken word).
 // All take narration seconds, like every other layer here, and convert to the scene's local timing.
 import React from 'react';
+import {AbsoluteFill} from 'remotion';
 import {C, FONT, nf, prog} from '../lib/core';
 import {useCue, useScene} from '../lib/scene';
-import {ConcreteWall} from './Backgrounds';
 import {DocumentaryMap} from '../vendor/DocumentaryMap';
 import {StyledMap} from '../vendor/StyledMap';
 import {DocumentCard} from '../vendor/DocumentCard';
-import {DataChart} from '../vendor/DataChart';
+import {ChartBackdrop, DataChart, pickLook} from '../vendor/DataChart';
 import type {ArchiveChart, ArchiveScene, HistoricalMapSpec} from '../vendor/types';
 
 /** map spec with every appearAt / startAt / endAt in narration seconds (the vendored map wants 0-1 fractions) */
@@ -91,51 +91,90 @@ export const DocCard: React.FC<{photo: string; aspect: number; at: number; sourc
 
 /** two or three figures to compare: each number fills the frame and counts up onto its spoken word, a bar to scale
  *  under it (producer, Pacific 5:26 2026-11-10: two thin bars in a mostly empty chart; the big numbers were the pick).
- *  Chart switches to this by itself for bars/columns of 2-3 plain rows. */
+ *  Chart switches to this by itself for bars/columns of 2-3 plain rows. It wears the video's chart design
+ *  (src/lib/chartlook.json, producer 2026-12-12 Crimea: the number cards had kept the old navy look in a "B" video):
+ *  A dark editorial serif, B graph paper with handwritten numbers and marker strokes, C concrete with Bebas blocks. */
 const BigNumbers: React.FC<{chart: ArchiveChart}> = ({chart}) => {
   const cue = useCue();
   const {frame} = useScene();
+  const look = pickLook(chart);
+  const isB = look === 'B';
+  const isC = look === 'C';
   const rows = chart.rows ?? [];
   const n = rows.length;
   const max = Math.max(...rows.map((r) => Math.abs(r.amount)), 1e-9);
-  const cream = '#f2ead8';
+  const ink = isB ? '#1f1b16' : '#f2ead8';
+  const red = isB ? '#b3261e' : '#d2362f';
   const flagged = rows.some((r) => r.highlight);
-  const tone = (i: number) => (flagged ? (rows[i].highlight ? '#d2362f' : cream) : [cream, '#d2362f', '#b9b1a0'][i]);
+  const tone = (i: number) => (flagged ? (rows[i].highlight ? red : ink) : [ink, red, isB ? 'rgba(31,27,22,.55)' : '#b9b1a0'][i]);
   const f = chart.format ?? {};
   const show = (v: number) =>
     `${f.prefix ?? ''}${v.toLocaleString('en-US', {minimumFractionDigits: f.decimals ?? 0, maximumFractionDigits: f.decimals ?? 0})}${f.suffix ?? ''}`;
   const pitch = 830 / n;
   const base = n === 2 ? 300 : 190;
+  const head = prog(frame, 0, 12);
+  const shadow = isB ? undefined : '0 8px 40px rgba(0,0,0,.8)';
+  const numFont: React.CSSProperties = isB
+    ? {fontFamily: FONT.hand, fontWeight: 700}
+    : isC
+      ? {fontFamily: FONT.title}
+      : {fontFamily: FONT.didone, fontWeight: 700, fontVariantNumeric: 'lining-nums', fontFeatureSettings: '"lnum" 1'};
+  const perChar = isB ? 0.56 : isC ? 0.42 : 0.5;
+  const title = isC ? chart.title.toUpperCase() : chart.title;
+  const titleSize = isC ? Math.min(118, 1500 / Math.max(1, title.length * 0.42)) : Math.min(66, 1500 / Math.max(1, title.length * 0.5));
   return (
-    <ConcreteWall dim={0.55}>
-      <div style={{position: 'absolute', left: 120, top: 64, zIndex: 40}}>
-        {chart.kicker && <div style={{fontFamily: FONT.cond, fontSize: 30, letterSpacing: 6, color: C.red}}>{chart.kicker.toUpperCase()}</div>}
-        <div style={{fontFamily: FONT.cond, fontSize: 58, letterSpacing: 3, color: cream, marginTop: 4}}>{chart.title.toUpperCase()}</div>
+    <AbsoluteFill>
+      <ChartBackdrop look={look} />
+      <div style={{position: 'absolute', left: 120, top: isC ? 56 : 64, right: 120, zIndex: 40, opacity: head, transform: `translateY(${(1 - head) * 16}px)`}}>
+        {isC ? (
+          <div style={{display: 'flex', alignItems: 'flex-end', columnGap: 26, flexWrap: 'wrap'}}>
+            <div style={{fontFamily: FONT.title, fontSize: titleSize, lineHeight: 0.9, color: ink}}>{title}</div>
+            {chart.kicker && <div style={{fontFamily: FONT.cond, fontSize: 24, letterSpacing: 5, color: '#fff', background: red, padding: '6px 14px', marginBottom: titleSize * 0.12, whiteSpace: 'nowrap'}}>{chart.kicker.toUpperCase()}</div>}
+          </div>
+        ) : (
+          <>
+            {chart.kicker && <div style={isB ? {fontFamily: FONT.type, fontSize: 30, letterSpacing: 3, color: red} : {fontFamily: FONT.cond, fontSize: 30, letterSpacing: 6, color: C.red}}>{chart.kicker.toUpperCase()}</div>}
+            <div style={{fontFamily: FONT.didone, fontWeight: 900, fontSize: titleSize, lineHeight: 1.05, color: ink, marginTop: 6}}>{title}</div>
+            {!isB && <div style={{width: 120 * head, height: 5, background: red, marginTop: 16}} />}
+          </>
+        )}
       </div>
       {chart.source && (
-        <div style={{position: 'absolute', right: 120, top: 76, maxWidth: 520, textAlign: 'right', fontFamily: FONT.cond, fontSize: 24, letterSpacing: 3, color: cream, opacity: 0.55, zIndex: 40}}>
-          SOURCE: {chart.source}
+        <div style={{position: 'absolute', right: 120, bottom: 40, maxWidth: 900, textAlign: 'right', zIndex: 40, opacity: 0.6 * head,
+          ...(isB ? {fontFamily: FONT.type, fontSize: 22, color: ink} : {fontFamily: FONT.cond, fontSize: 22, letterSpacing: 3, color: ink})}}>
+          {isB ? `Source: ${chart.source}` : `SOURCE: ${chart.source.toUpperCase()}`}
         </div>
       )}
       {rows.map((r, i) => {
         const p = prog(frame, cue(r.at) - 8, 14);
         const end = r.text ?? show(r.amount);
         const txt = p >= 1 ? end : show(r.amount * p);
-        const size = Math.min(base, 1050 / (Math.max(end.length, 3) * 0.5));
+        const size = Math.min(base, 1050 / (Math.max(end.length, 3) * perChar));
+        const w = Math.max(0.6, (Math.abs(r.amount) / max) * 100 * p);
+        const barH = isC ? (n === 2 ? 58 : 40) : n === 2 ? 34 : 24;
+        // B: a felt-marker stroke, ragged at both ends and a touch off level, like ink pulled across the paper
+        const bar: React.CSSProperties = isB
+          ? {height: barH + 6, background: tone(i), opacity: 0.92, transform: `rotate(${i % 2 ? 0.35 : -0.35}deg)`, transformOrigin: 'left center',
+              clipPath: 'polygon(0 18%, 1.2% 0, 97% 8%, 100% 30%, 99.2% 72%, 100% 100%, 2% 92%, 0.4% 70%)'}
+          : {height: barH, background: tone(i), boxShadow: '0 6px 20px rgba(0,0,0,.6)'};
         return (
           <div key={i} style={{position: 'absolute', left: 120, right: 120, top: 215 + i * pitch, opacity: prog(frame, cue(r.at) - 8, 4), zIndex: 40}}>
             <div style={{display: 'flex', alignItems: 'baseline', gap: 44}}>
-              <div style={{fontFamily: FONT.didone, fontWeight: 700, fontSize: size, lineHeight: 1, fontVariantNumeric: 'lining-nums', fontFeatureSettings: '"lnum" 1', color: tone(i), letterSpacing: -size / 50, whiteSpace: 'nowrap', textShadow: '0 8px 40px rgba(0,0,0,.8)'}}>{txt}</div>
-              <div style={{fontFamily: FONT.cond, fontSize: n === 2 ? 62 : 48, lineHeight: 1.1, letterSpacing: 5, color: cream}}>
-                {r.label.toUpperCase()}
-                {r.sub && <div style={{fontSize: n === 2 ? 34 : 28, letterSpacing: 3, opacity: 0.65, marginTop: 6}}>{r.sub}</div>}
+              <div style={{...numFont, fontSize: size, lineHeight: 1, color: tone(i), letterSpacing: isC ? 2 : -size / 50, whiteSpace: 'nowrap', textShadow: shadow}}>{txt}</div>
+              <div style={isB
+                ? {fontFamily: FONT.type, fontSize: n === 2 ? 52 : 40, lineHeight: 1.15, color: ink}
+                : {fontFamily: isC ? FONT.title : FONT.cond, fontSize: isC ? (n === 2 ? 78 : 60) : n === 2 ? 62 : 48, lineHeight: 1.1, letterSpacing: isC ? 3 : 5, color: ink}}>
+                {isB ? r.label : r.label.toUpperCase()}
+                {r.sub && <div style={isB
+                  ? {fontFamily: FONT.hand, fontWeight: 700, fontSize: n === 2 ? 40 : 32, color: red, marginTop: 4}
+                  : {fontFamily: FONT.cond, fontSize: n === 2 ? 34 : 28, letterSpacing: 3, opacity: 0.65, marginTop: 6}}>{r.sub}</div>}
               </div>
             </div>
-            <div style={{height: n === 2 ? 34 : 24, marginTop: n === 2 ? 22 : 14, width: `${Math.max(0.6, (Math.abs(r.amount) / max) * 100 * p)}%`, background: tone(i), boxShadow: '0 6px 20px rgba(0,0,0,.6)'}} />
+            <div style={{...bar, width: `${w}%`, marginTop: n === 2 ? 22 : 14}} />
           </div>
         );
       })}
-    </ConcreteWall>
+    </AbsoluteFill>
   );
 };
 

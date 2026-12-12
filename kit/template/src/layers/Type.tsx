@@ -17,6 +17,7 @@ import INK_AUTO from '../lib/ink.json';
 const inkAuto = (text: string, at: number) => (INK_AUTO as Record<string, {ink?: boolean; arrow?: string}>)[`${text}|${at}`];
 import {C, FONT, OnDark, OnPaper, easeOut, prog, rand} from '../lib/core';
 import {useCue, useScene} from '../lib/scene';
+import {roomFor, useFit} from '../lib/fit';
 
 type Pos = {x: number; y: number; anchor?: 'center' | 'left' | 'right'};
 const place = ({x, y, anchor = 'center'}: Pos): React.CSSProperties => ({
@@ -72,11 +73,13 @@ export const BigSerif: React.FC<Pos & {text: string; at: number; size?: number; 
   const dk = paper || (inkAuto(text, at)?.ink ?? !!inkIn);
   const col = dk ? (colorIn && !isLight(colorIn) ? colorIn : '#15120e') : '#f7efdc';
   const big = Math.min(size * 0.8, 160);
+  const anchor = pos.anchor ?? 'center';
+  const [ref, k] = useFit(roomFor(pos.x, anchor));
   
   return (
     <>
       {!dk && !dark && <div style={{position: 'absolute', left: 0, top: 0, width: 1920, height: 1080, background: '#000', opacity: 0.4 * q * fade, zIndex: 1, pointerEvents: 'none'}} />}
-      <div style={{...place(pos), opacity: q * fade, textAlign: 'center', zIndex: Z_LABEL, filter: `blur(${(1 - q) * 5}px)`}}>
+      <div ref={ref} style={{...place(pos), width: 'max-content', transform: `${place(pos).transform} scale(${k})`, transformOrigin: anchor === 'center' ? 'center' : anchor === 'left' ? 'left center' : 'right center', opacity: q * fade, textAlign: 'center', zIndex: Z_LABEL, filter: `blur(${(1 - q) * 5}px)`}}>
         <div style={{fontFamily: FONT.type, fontSize: big, lineHeight: 1.1, letterSpacing: big * 0.03, color: col, whiteSpace: 'nowrap'}}>{text}</div>
         {sub && (
           <div style={{fontFamily: FONT.type, fontSize: Math.min(Math.max(big * 0.4, 36), Math.max(30, 680 / (sub.length * 0.62))), lineHeight: 1.2, letterSpacing: 2, color: dk ? '#221e18' : '#e6e3d8', marginTop: big * 0.12, opacity: prog(frame, s0 + 8, 10), whiteSpace: 'nowrap'}}>{sub}</div>
