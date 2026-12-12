@@ -43,6 +43,7 @@ export const CountUp: React.FC<{steps: {at: number; v: number; label?: string}[]
   const {frame} = useScene();
   const s0 = cue(steps[0].at);
   const v = useSteps(steps);
+  const [ref, k] = useFit(roomFor(x, align)); // before the early return: same hook count every frame (React #310)
   if (frame < s0 - 3) return null;
   const p = interpolate(frame, [s0 - 3, s0 + 10], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: easeOut});
   let label = steps[0].label;
@@ -62,7 +63,6 @@ export const CountUp: React.FC<{steps: {at: number; v: number; label?: string}[]
   );
   // measured at its widest (the largest value it reaches), so the size holds while it counts
   const widest = Math.max(...steps.map((s) => Math.abs(s.v)));
-  const [ref, k] = useFit(roomFor(x, align));
   return (
     <>
       <div ref={ref} aria-hidden style={{position: 'absolute', left: 0, top: 0, width: 'max-content', visibility: 'hidden', textAlign: align}}>
