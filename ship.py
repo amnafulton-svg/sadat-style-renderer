@@ -85,6 +85,17 @@ def make_zip(project, meta, dest):
     return parts
 
 
+def workers_for(project):
+    """60 chunk jobs when the video has its own 3D scenes (three.js), else 20. 3D frames render ~10x slower on the
+    2-core GitHub runners: a chunk of 87 s of 3D number scenes needed ~2.5 h with 20 chunks (South Korea, 2026-12-13),
+    past the 75 min per-try timeout; with 60 chunks the same video was green in ~35 min."""
+    for f in (project / 'src').rglob('*.ts*'):
+        t = f.read_text(encoding='utf8', errors='replace')
+        if "from 'three'" in t or 'from "three"' in t or '@react-three' in t:
+            return 60
+    return 20
+
+
 def prepare(project, a, zips):
     """type check, probe and zip one project; returns its release files"""
     if not (project / 'src' / 'index.ts').exists() or not (project / 'public').is_dir():
@@ -94,7 +105,10 @@ def prepare(project, a, zips):
     meta = probe(project, a.composition)
     print(f'{project.name}: {meta}')
     name = re.sub(r'[^A-Za-z0-9._-]+', '_', project.name)
-    return make_zip(project, meta, zips / f'{name}.zip')
+    files = make_zip(project, meta, zips / f'{name}.zip')
+    a.workers[files[0]] = workers_for(project)
+    print(f'{project.name}: {a.workers[files[0]]} chunk jobs')
+    return files
 
 
 def dispatch(files, a, zips):
@@ -109,14 +123,14 @@ def dispatch(files, a, zips):
     for f in files:
         f.unlink()
     run([GH, 'workflow', 'run', 'render.yml', '--repo', a.repo, '--ref', 'main',
-         '-f', f'release_tag={tag}', '-f', 'workers_per_video=20'])
+         '-f', f'release_tag={tag}', '-f', f'workers_per_video={a.workers.get(files[0], 20)}'])
     time.sleep(6)
     out = run([GH, 'run', 'list', '--repo', a.repo, '--workflow', 'render.yml', '--limit', '1',
                '--json', 'databaseId,url,status'], capture=True)
     r = json.loads(out)[0]
     time.sleep(2)
     lock.close()
-    print(f'\n{stem}: release {tag} · 20 chunk jobs')
+    print(f'\n{stem}: release {tag} · {a.workers.get(files[0], 20)} chunk jobs')
     print(f'run: {r["url"]}  ({r["status"]})', flush=True)
     return r
 
@@ -143,6 +157,7 @@ def main():
     ap.add_argument('--repo', default=REPO)
     ap.add_argument('--no-tsc', action='store_true', help='skip the type check')
     a = ap.parse_args()
+    a.workers = {}
     zips = HERE / 'zips'
     zips.mkdir(exist_ok=True)
     # Every video gets its own release and run with all 20 chunk jobs, one after the other: 5 videos in one run
