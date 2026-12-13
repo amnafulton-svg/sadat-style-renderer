@@ -233,7 +233,7 @@ put a `- **Figures:**` line in motion.md saying how. The last videos used these 
   spoken over each tile, in `_review/`. Open every board. Per tile: does the picture show what its words say at that
   moment (the thing named, the right era/place/person, and nothing in the frame that fights the line: people doing
   something else, a different kind of programme), nothing clipped, labels readable and not colliding, every red ring (its own 'ring close-up' tile) on the thing its words name with no caption over it, 4:3 film
-  padded, strips on the right person, every number scene this video's own motion design from motion.md (no chart, no lone big number) with its figures readable and inside the frame. Also across tiles: the same shot held over several sentences, the same crowd,
+  padded, strips on the right person, every number scene this video's own motion design from motion.md (no chart, no lone big number) with its figures readable and inside the frame. Every 3D scene looks like a real filmed object (photo sky and reflections, real materials, people shaped like people): reject plain grey or block-figure 3D and fix it. Also across tiles: the same shot held over several sentences, the same crowd,
   room or film shown twice. Fix every flagged tile with small Edits (a wrong shot: search again with
   `tools/source.py`, open only the sheet you take the new in-point from, or use the best real photo), then re-board
   only the fixed range and look again. 4. Run tsc + validate.py once more. Write `_parts/FINAL.md`: what you fixed

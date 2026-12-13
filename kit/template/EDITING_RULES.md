@@ -134,6 +134,12 @@ Moving between these three planes means something. Film → board says "now look
    three and @react-three/fiber, already installed. Lit, with materials and shadows, the camera moving slowly. Text
    on a 3D object is drawn on a CanvasTexture (tag, plate, sign) so it sits on the object. The objects and the look
    are still this video's own. Keep 3D to the number scenes (it renders slower); maps, scans and film stay as they are.
+   The 3D must look like a real filmed object, like a high-end documentary's CG shot, never a simple video game
+   (producer 2026-12-13): a real photo from public/photos as the sky/backdrop and as the environment map (PMREM) so
+   glass and metal reflect it, a warm sun with soft shadows, ACESFilmic tone mapping, real materials (MeshPhysical
+   glass, metal, wood) with bevels and parts that have depth. People are rounded human shapes with clothes and gear,
+   never boxes or capsule blocks; keep them small or partly hidden if they cannot look real. No flat grey sky, no
+   bare grey boxes. Look at a still of each 3D scene before moving on.
    A real old chart named in the script still goes on a `DocCard` with `trace` (step above).
 6. **A list** ("geography, tribe, history") → a fast film or photo cut per item (the item's word as a `LabelTape`
    on it). `ListWords` / `KraftNote` only on top of a picture.
