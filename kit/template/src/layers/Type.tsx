@@ -174,14 +174,16 @@ export const LabelTape: React.FC<Pos & {text: string; at: number; size?: number;
   const cue = useCue();
   const {frame} = useScene();
   const s = cue(at) - 3;
-  const n = Math.max(0, Math.min(text.length, Math.floor((frame - s) / Math.min(1, 15 / Math.max(1, text.length)))));  // typed in <= 0.6 s
+  // typed in <= 8 frames (0.32 s), and the tape shows only once its first letter is on: a paused frame never catches an
+  // empty tape or a long half-typed word (producer 2026-12-13)
+  const n = Math.max(0, Math.min(text.length, Math.ceil((frame - s + 1) * Math.max(1, text.length / 8))));
   const w = text.length * (size * 0.6 + 4) + 52; // a long tape never runs off the frame
   const a = pos.anchor ?? 'center';
   const lo = 48 + (a === 'center' ? w / 2 : a === 'right' ? w : 0);
   const hi = 1872 - (a === 'center' ? w / 2 : a === 'left' ? w : 0);
   const x = Math.max(lo, Math.min(pos.x, hi));
   return (
-    <div style={{...place({...pos, x, y: safeY(pos.y, size * 1.2 + 20)}), opacity: frame >= s ? 1 : 0, zIndex: Z_LABEL}}>
+    <div style={{...place({...pos, x, y: safeY(pos.y, size * 1.2 + 20)}), opacity: n > 0 ? 1 : 0, zIndex: Z_LABEL}}>
       <div
         style={{
           transform: `rotate(${rot}deg)`,

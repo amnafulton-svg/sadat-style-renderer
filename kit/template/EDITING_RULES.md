@@ -140,6 +140,9 @@ Moving between these three planes means something. Film → board says "now look
    glass, metal, wood) with bevels and parts that have depth. People are rounded human shapes with clothes and gear,
    never boxes or capsule blocks; keep them small or partly hidden if they cannot look real. No flat grey sky, no
    bare grey boxes. Look at a still of each 3D scene before moving on.
+   Every word and figure on screen reads the right way round in every frame, also on 3D type, stamps and printed
+   sheets (no mirror-reversed "real lead type": POW 2026-12-13 read 371,683 as 386,173), and the scene's result (the
+   printed proof, the filled stack) shows its figure: still the moment after the action, not only mid-scene.
    A real old chart named in the script still goes on a `DocCard` with `trace` (step above).
 6. **A list** ("geography, tribe, history") → a fast film or photo cut per item (the item's word as a `LabelTape`
    on it). `ListWords` / `KraftNote` only on top of a picture.

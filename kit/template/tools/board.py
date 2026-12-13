@@ -1,6 +1,10 @@
 """Review boards: stills of the cut in a 3x4 grid, each with the words spoken over it, for the editor's own eyes.
 
-    python tools/board.py [--from S] [--to S] [--out _review]
+    python tools/board.py [--from S] [--to S] [--out _review] [--every 2.5]
+
+--every S: one still every S seconds instead of one per scene, the way the producer checks a render (POW video,
+2026-12-13: per-scene mid stills passed 118 faults the producer's 2.5 s grid found: half-typed or empty tags at a
+scene's start, a 3D proof sheet blank after the press, black/white frames between shots, one picture held 12 s).
 
 One still per scene (mid-scene) plus the end frame of every DocMap, Chart and DocCard, rendered in one go with
 tools/stills.mjs, then tiled 12 per board with the scene id, time and the narration under each tile. Prints the
@@ -93,6 +97,7 @@ def main():
     ap.add_argument('--from', dest='lo', type=float, default=0)
     ap.add_argument('--to', dest='hi', type=float, default=1e9)
     ap.add_argument('--out', default='_review')
+    ap.add_argument('--every', type=float, default=0, help='one still every S seconds instead of one per scene')
     a = ap.parse_args()
     words = json.loads((ROOT / 'src/lib/words.json').read_text(encoding='utf8'))
     last = max(w['e'] for w in words) + 2
@@ -100,6 +105,12 @@ def main():
     for sc in scenes():
         fr, to = sc['from'], sc['to'] if sc['to'] is not None else last
         if to <= a.lo or fr >= a.hi:
+            continue
+        if a.every:
+            t = max(fr, a.lo) + a.every / 2
+            while t < min(to, a.hi):
+                shots.append((t, sc['id'], 'grid', t - a.every / 2, t + a.every / 2))
+                t += a.every
             continue
         shots.append(((fr + to) / 2, sc['id'], 'mid', fr, to))
         if sc['end'] and to - fr > 1.5:
