@@ -161,6 +161,27 @@ const loadRelief = () => {
   }
   return reliefWait;
 };
+// Smaller copies of the 21600x10800 relief (1/2, 1/4, 1/8), each made once per tab by halving the one before.
+// Wide views pick the copy with about 1-2 source pixels per screen pixel: drawing ~15000 px of the full
+// image down to 1920 with a filter took ~20 s a frame on CPU (Dubai map 23, zoom ~1, chunk timed out).
+const MIPS: Record<number, HTMLCanvasElement> = {};
+const reliefLevel = (img: HTMLImageElement, ratio: number): {src: CanvasImageSource; k: number} => {
+  let s = 1;
+  while (ratio / s > 2 && s < 8) s *= 2;
+  if (s === 1) return {src: img, k: 1};
+  for (let t = 2; t <= s; t *= 2) {
+    if (MIPS[t]) continue;
+    const prev: CanvasImageSource = t === 2 ? img : MIPS[t / 2];
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth / t);
+    c.height = Math.round(img.naturalHeight / t);
+    const cg = c.getContext('2d')!;
+    cg.imageSmoothingQuality = 'high';
+    cg.drawImage(prev, 0, 0, c.width, c.height);
+    MIPS[t] = c;
+  }
+  return {src: MIPS[s], k: 1 / s};
+};
 const ReliefCanvas: React.FC<{sx: number; sy: number; cx: number; cy: number}> = ({sx, sy, cx, cy}) => {
   const ref = useRef<HTMLCanvasElement>(null);
   const [img, setImg] = useState<HTMLImageElement | null>(RELIEF);
@@ -186,7 +207,8 @@ const ReliefCanvas: React.FC<{sx: number; sy: number; cx: number; cy: number}> =
       if (x1 <= x0 || yb <= ya) continue;
       const su = ((x0 - L) / Wd) * tw, sv = ((ya - T) / Hd) * th;
       const sw = ((x1 - x0) / Wd) * tw, sh = ((yb - ya) / Hd) * th;
-      g.drawImage(img, su, sv, sw, sh, x0, ya, x1 - x0, yb - ya);
+      const {src, k} = reliefLevel(img, sw / (x1 - x0));
+      g.drawImage(src, su * k, sv * k, sw * k, sh * k, x0, ya, x1 - x0, yb - ya);
     }
     g.filter = 'none';
   }, [img, sx, sy, cx, cy]);
