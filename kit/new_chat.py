@@ -217,6 +217,10 @@ number standing alone, no fixed template (EDITING_RULES step 5; write `motion.md
 serif figure): every Claude edit had them. Write each figure ON the scene's things in this video's own hand, and
 put a `- **Figures:**` line in motion.md saying how. The last videos used these ideas; never repeat one or its look:
 {MOTION}
+3D number scenes are built by Codex: `{PY} tools/codex3d.py high|medium _codex/<name>.md` (high for scenery: sky,
+sea, land, a camp, a city; medium for objects on a table). The brief says only what each scene is (id, part file,
+from/to, the spoken words and figures), never how it looks. You still check every scene's stills and fix them; exit
+3 (Codex usage limit) = build those scenes yourself.
 
 ## How the work is split (the producer's choice)
 {SPLIT}

@@ -209,7 +209,7 @@ for sid, fr, to, en, b in scenes:
             E(f'{sid}: BigSerif "{bm.group(1)}" is a big number standing alone (rejected): act the figure out in a '
               f'motion scene (EDITING_RULES step 5)')
 _mdir = ROOT / 'src/timeline/motion'
-_mot = sorted(_mdir.glob('*.tsx')) if _mdir.is_dir() else []
+_mot = sorted(_mdir.rglob('*.tsx')) if _mdir.is_dir() else []
 _mmd = ROOT / 'motion.md'
 _plan = (ROOT / 'plan.md').read_text(encoding='utf8') if (ROOT / 'plan.md').exists() else ''
 _nrows = [l for l in _plan.splitlines() if re.match(r'\|[^|]*\|[^|]*\|[^|]*\|\s*\**numbers', l, re.I)]

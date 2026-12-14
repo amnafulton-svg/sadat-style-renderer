@@ -140,6 +140,13 @@ Moving between these three planes means something. Film → board says "now look
    glass, metal, wood) with bevels and parts that have depth. People are rounded human shapes with clothes and gear,
    never boxes or capsule blocks; keep them small or partly hidden if they cannot look real. No flat grey sky, no
    bare grey boxes. Look at a still of each 3D scene before moving on.
+   **Codex builds the 3D number scenes (producer 2026-12-14).** Write `_codex/<name>.md` listing the scenes: id,
+   part file, from/to, the spoken words and figures; nothing about how they look (Codex designs them, and the
+   producer liked its ideas). Leave each scene in its part file with from/to set. Then
+   `python tools/codex3d.py high _codex/<name>.md` for scenery (sky, sea, land, a camp, a city) or `medium` for
+   objects (a suitcase, figures on a table, a globe), in the background (5-20 min; one job at a time; leave those
+   part files alone meanwhile). Then look at stills of every scene as always and fix small things yourself or rerun
+   with a note. Exit 3 = Codex usage limit: build the rest yourself as above.
    Every word and figure on screen reads the right way round in every frame, also on 3D type, stamps and printed
    sheets (no mirror-reversed "real lead type": POW 2026-12-13 read 371,683 as 386,173), and the scene's result (the
    printed proof, the filled stack) shows its figure: still the moment after the action, not only mid-scene.
