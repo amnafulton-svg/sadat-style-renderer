@@ -41,8 +41,40 @@ ap.add_argument('--media', type=int, default=3, choices=range(0, 7), metavar='0-
 ap.add_argument('--sources', help='Notion link or numbered list file: shows "[N] Source in Description" tags')
 ap.add_argument('--no-speeches', action='store_true',
                 help="the normal cut: no leaders' filmed speeches between the voice-over parts")
+ap.add_argument('--style', choices=('walls', 'archive'), default='walls',
+                help='archive: photos and names on the archive paper desk (kit/styles/archive, the Archive style '
+                     'page); GPT draws its margin sketches for the story (tools/sketches.py)')
 ap.add_argument('--launch', action='store_true', help='start the chat in tmux (Opus 5.5, auto permissions)')
 a = ap.parse_args()
+
+ARCHIVE_MAIN = """
+// archive style: the desk drops in over the last frame of the scene before (Archive open) and falls away to the
+// first frame of the next (Archive drop); an exchange carries only the old desk's prints out
+const boundary = (index: number, end: boolean, mountsOnly = false) => {
+  const scene = SCENES[index];
+  if (!scene) return null;
+  const start = nf(scene.from) - OVERLAP[scene.enter];
+  const dur = nf(scene.to) - start;
+  const {el, stage} = STAGED[index];
+  const content = mountsOnly && React.isValidElement<ArchiveProps>(el) && el.type === Archive ? el.props.children : el;
+  return (
+    <Freeze frame={end ? dur - 1 : 0}>
+      <SceneProvider startFrame={start} durFrames={dur}>
+        <StageCtx.Provider value={stage}>{content}</StageCtx.Provider>
+      </SceneProvider>
+    </Freeze>
+  );
+};
+
+const SHOTS = STAGED.map(({el}, index) => {
+  if (!React.isValidElement<ArchiveProps>(el) || el.type !== Archive) return el;
+  const {open, drop, exchange, before, after} = el.props;
+  return React.cloneElement(el, {
+    before: before ?? ((open || exchange) && boundary(index - 1, true, exchange)),
+    after: after ?? (drop && boundary(index + 1, false)),
+  });
+});
+"""
 
 # leaders' key lines (producer 2026-10-31, from the Bin Laden reference; FDR test v4 approved)
 if a.no_speeches:
@@ -97,6 +129,28 @@ shutil.copytree(KIT / 'template', proj, ignore=shutil.ignore_patterns(
     'node_modules', '_cache', '_stills', '_sheets', '_review', '__pycache__', *HELPERS,
     *(('speech.py',) if a.no_speeches else ())))
 shutil.copy2(script, proj / 'script.md')
+STYLE = ''
+sketcher = None
+if a.style == 'archive':
+    shutil.copytree(KIT / 'styles/archive', proj, dirs_exist_ok=True, ignore=shutil.ignore_patterns('__pycache__'))
+    main = proj / 'src/Main.tsx'
+    m = main.read_text(encoding='utf8')
+    for old, new in (
+        ("import {AbsoluteFill, Audio, Sequence,", "import {AbsoluteFill, Audio, Freeze, Sequence,"),
+        ("import {nf, sf} from './lib/core';", "import {Archive, type ArchiveProps} from './layers/archive/Paper';\nimport {nf, sf} from './lib/core';"),
+        ("const STAGED = SCENES.map((s) => stagePlan(s.el));\n", "const STAGED = SCENES.map((s) => stagePlan(s.el));\n" + ARCHIVE_MAIN),
+        ("<Enter kind={s.enter}>{STAGED[si].el}</Enter>", "<Enter kind={s.enter}>{SHOTS[si]}</Enter>"),
+    ):
+        assert m.count(old) == 1, f'Main.tsx changed, archive patch needs updating: {old[:50]}'
+        m = m.replace(old, new)
+    main.write_text(m, encoding='utf8')
+    STYLE = ('\n## This video\'s look: the archive desk\nRead `ARCHIVE_STYLE.md` first: photos, names, dates and '
+             'numbers go on the archive paper desk (`src/layers/archive`), not on the walls.\n')
+    # GPT draws the margin sketches while npm install and the word timings run
+    (proj / '_codex').mkdir(exist_ok=True)
+    sketcher = subprocess.Popen([str(PY), 'tools/sketches.py'], cwd=proj, stdout=open(proj / '_codex/sketches.out', 'w'),
+                                stderr=subprocess.STDOUT)
+    print('archive style: GPT is drawing the margin sketches (_codex/sketches.log)')
 sys.path.insert(0, str(KIT))
 from chartlook import assign as assign_chart_look, assign_cut  # noqa: E402
 print('chart design', assign_chart_look(proj, proj.parent, a.chart_look))
@@ -132,7 +186,7 @@ A Sadat-style documentary built in Remotion from this folder, by you, in this on
   in `EDITING_RULES.md`: read both first. `examples/` shows how a timeline is written. The cut goes in
   `src/timeline/` (video.tsx, sections in `src/timeline/parts/s1.tsx, s2.tsx ...`).
 - Composition `Documentary`, 1920x1080, 25 fps.
-- Do not use any skill and do not read or run anything from ~/sadat-style-renderer, ~/sadat or ~/classic-studio.
+{STYLE}- Do not use any skill and do not read or run anything from ~/sadat-style-renderer, ~/sadat or ~/classic-studio.
 
 ## Tools (run Python as `{PY}`; each script's top lines say how to use it)
 - `tools/source.py`: archive.org search/files/download, Wikimedia Commons images and video, Google Images (Serper),
@@ -264,6 +318,9 @@ if a.sources:
     (proj / 'sources.txt').write_text(src + '\n', encoding='utf8')
     if subprocess.run([str(PY), 'tools/sources.py', src], cwd=proj).returncode:
         print('source tags failed: run tools/sources.py by hand')
+if sketcher is not None:
+    sketcher.wait()
+    print((proj / '_codex/sketches.out').read_text(encoding='utf8', errors='replace').strip()[-400:])
 cmd = f'cd {proj} && claude --model claude-opus-5-5 --permission-mode auto'
 if a.launch:
     subprocess.run(['tmux', 'new-session', '-d', '-s', name, cmd], check=True)

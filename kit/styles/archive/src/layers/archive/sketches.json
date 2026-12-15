@@ -1,0 +1,25 @@
+{
+ "topic": "default (no GPT drawing yet): an envelope and a pencil",
+ "drawings": [
+  {
+   "what": "",
+   "d": ""
+  },
+  {
+   "what": "envelope",
+   "d": "M5 9 L274 5 272 154 4 155Z M6 10 L141 105 273 6 M6 154 L108 82 M272 153 L171 82 M216 22 h37 v42 h-37Z M222 28 h25 v30 h-25Z M68 115 l129 -3 M75 128 l103 -2 M14 29 q43 12 70 -1 M12 35 q44 12 71 -1"
+  },
+  {
+   "what": "pencil",
+   "d": "M5 32 L52 17 272 14 273 41 52 43Z M52 17 l-1 26 M56 24 L245 22 M56 36 L245 33 M245 14 l2 27 M251 15 l1 24 M16 29 l2 6 -12 -3Z"
+  }
+ ],
+ "ink": [
+  "#23577a",
+  "#17728a"
+ ],
+ "inkReverse": [
+  "#a31b39",
+  "#344484"
+ ]
+}
