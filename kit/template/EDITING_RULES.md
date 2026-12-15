@@ -34,7 +34,7 @@ Moving between these three planes means something. Film → board says "now look
 
 | # | Layer | Component | Used when |
 |---|---|---|---|
-| 1 | Background | `ConcreteWall`, `Paper`, `Desk`, `Black` (`layers/Backgrounds.tsx`) | Board and type scenes |
+| 1 | Background | `ConcreteWall` (3D lit grid wall), `Desk` (3D wood desk from above), `Paper`, `Black` (`layers/Backgrounds.tsx`; 3D set in `src/lib/bg3d.json`) | Board and type scenes |
 | 2 | Archive film | `F` (= `Film` with auto-pad, `timeline/video.tsx`) | The narration describes something that was filmed |
 | 3 | Map | `DocMap` (`layers/Evidence.tsx`) | **HOUSE:** journeys, borders, who held what. Pick the `look` by what the line is about (sec. 3, step 3) |
 | 4 | Document | `DocCard` (`layers/Evidence.tsx`) | **HOUSE:** a real scan (law, treaty, letter, newspaper) with the quoted line marked on its word. A real old chart: `trace` draws over its printed line as it is spoken |

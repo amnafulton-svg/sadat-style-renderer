@@ -15,6 +15,7 @@ import INK_AUTO from '../lib/ink.json';
 const inkAuto = (text: string, at: number) => (INK_AUTO as Record<string, {ink?: boolean; arrow?: string; color?: string; soft?: string}>)[`${text}|${at}`];
 
 import {Stage, StageCtx, StageSteps, useCue, useScene} from '../lib/scene';
+import {PrintLight, printLighting} from './wall3d/light';
 import {GRADE, Grade} from './Film';
 import {Dust, Grain} from '../overlays';
 import {Z_LABEL, safeY} from './Type';
@@ -52,6 +53,8 @@ export const PhotoPrint: React.FC<{
   const d = interpolate(frame, [0, durFrames], [0, drift]);
   // waits in the middle of the wall, and is pushed to its own place as each later print flies in (stagePlan)
   const sx = stageX(React.useContext(StageCtx)[`${src}|${at}`], frame, cue);
+  const key = React.useContext(PrintLight);
+  const light = key && printLighting(key, x + sx + dx + d * 0.6, y + dy - d * 0.3, r);
   return (
     <div
       style={{
@@ -65,7 +68,7 @@ export const PhotoPrint: React.FC<{
         opacity,
         background: '#f1ece0',
         padding: border,
-        boxShadow: '0 22px 50px rgba(0,0,0,0.65), 0 4px 10px rgba(0,0,0,0.5)',
+        boxShadow: light?.boxShadow ?? '0 22px 50px rgba(0,0,0,0.65), 0 4px 10px rgba(0,0,0,0.5)',
       }}
     >
       <div style={{position: 'relative', width: '100%', aspectRatio: aspect ? `${aspect}` : undefined, overflow: aspect || film ? 'hidden' : 'visible'}}>
@@ -86,6 +89,7 @@ export const PhotoPrint: React.FC<{
         )}
         {children}
       </div>
+      {light && <div style={{position: 'absolute', inset: 0, background: light.wash, pointerEvents: 'none'}} />}
       {names && (
         // one row hanging off the bottom edge (half on the white border, half below), people's order left to right;
         // right-aligned when the black caption takes the bottom-left corner

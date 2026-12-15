@@ -3,6 +3,8 @@
 // - Desk: dark wood under the evidence board (investigation / thesis lines).
 // - Paper: cream stock behind label-tape lists and date tags.
 // Each one drifts and carries a soft moving spotlight so a 10–30 s hold never looks frozen.
+// Since 2026-12-15 ConcreteWall/Desk are real three.js surfaces (src/layers/wall3d, src/lib/bg3d.json: wall A lit grid wall,
+// desk B wood desk; light + slow camera only, prints get matching shadows). Empty values = the flat textures below.
 // Since 2026-11-29 the walls are fixed grid textures (src/lib/bgset.json: navy, petrol, steel + grid paper).
 // Older: every new video had its own 3 backgrounds made by GPT for its topic inside the channel mood (kit/bgmake.py ->
 // src/lib/bgset.json, producer 2026-11-25): ConcreteWall and Desk use the dark ones (3 since 2026-11-26), taking turns every 45 s of
@@ -11,6 +13,7 @@ import React from 'react';
 import {AbsoluteFill, Img, interpolate, staticFile} from 'remotion';
 import {useScene} from '../lib/scene';
 import {FPS, OnDark, OnPaper} from '../lib/core';
+import {Wall3D, wallVariant, deskVariant} from './wall3d';
 import bgsetJson from '../lib/bgset.json';
 
 type Bg = {file: string; dim: number};
@@ -43,7 +46,9 @@ const Textured: React.FC<{tex: string; dim?: number; spot?: boolean; edge?: numb
 };
 
 export const ConcreteWall: React.FC<{children?: React.ReactNode; dim?: number}> = ({children, dim = 0.25}) => {
-  const bg = darkBg(useScene().startFrame, false);
+  const {startFrame} = useScene();
+  if (wallVariant) return <Wall3D variant={wallVariant} seed={startFrame} dim={dim - 0.25}>{children}</Wall3D>;
+  const bg = darkBg(startFrame, false);
   return (
     <Textured tex={bg ? bg.file : 'concrete.jpg'} dim={bg ? bg.dim + (dim - 0.25) : dim}>
       <OnDark.Provider value={true}>{children}</OnDark.Provider>
@@ -51,7 +56,9 @@ export const ConcreteWall: React.FC<{children?: React.ReactNode; dim?: number}> 
   );
 };
 export const Desk: React.FC<{children?: React.ReactNode}> = ({children}) => {
-  const bg = darkBg(useScene().startFrame, true);
+  const {startFrame} = useScene();
+  if (deskVariant) return <Wall3D variant={deskVariant} seed={startFrame}>{children}</Wall3D>;
+  const bg = darkBg(startFrame, true);
   return (
     <Textured tex={bg ? bg.file : 'desk.jpg'} dim={bg ? bg.dim : 0.1}>
       <OnDark.Provider value={true}>{children}</OnDark.Provider>
