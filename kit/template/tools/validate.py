@@ -183,9 +183,9 @@ for sid, fr, to, en, b in scenes:
                                  f'land the first value within 3 s or start the chart later')
 # no slideshow: type alone on Black/ConcreteWall/Paper (no film, print, document, map or chart under it)
 # this video's motion scenes (src/timeline/motion/, step 5) replace Chart as the numbers plane: they count as pictures
-_MOTC = sorted({m.group(1) for p in (ROOT / 'src/timeline/motion').glob('*.tsx')
+_MOTC = sorted({m.group(1) for p in (ROOT / 'src/timeline/motion').rglob('*.tsx')
                 for m in re.finditer(r'export\s+(?:const|function)\s+([A-Z]\w*)', p.read_text(encoding='utf8'))})
-PIC = re.compile(r'<(F|Film|PhotoPrint|FullPhoto|DocCard|DocMap|Chart|Cutout'
+PIC = re.compile(r'<(F|Film|PhotoPrint|FullPhoto|DocCard|DocMap|Chart|Cutout|Mount|Spread|StampInset'  # + archive desk photos
                  + ''.join('|' + c for c in _MOTC) + r')\b')
 bare = [(sid, fr, to) for sid, fr, to, en, b in scenes if not PIC.search(b)]
 for (s1, f1, t1), (s2, f2, t2) in zip(bare, bare[1:]):
