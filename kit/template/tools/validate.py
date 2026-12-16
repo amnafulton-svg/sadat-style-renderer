@@ -183,7 +183,8 @@ for sid, fr, to, en, b in scenes:
                                  f'land the first value within 3 s or start the chart later')
 # no slideshow: type alone on Black/ConcreteWall/Paper (no film, print, document, map or chart under it)
 # this video's motion scenes (src/timeline/motion/, step 5) replace Chart as the numbers plane: they count as pictures
-_MOTC = sorted({m.group(1) for p in (ROOT / 'src/timeline/motion').rglob('*.tsx')
+# and so do the photo scenes in the video's own style (src/timeline/look/, tools/lookstyle.py)
+_MOTC = sorted({m.group(1) for d in ('motion', 'look') for p in (ROOT / 'src/timeline' / d).rglob('*.tsx')
                 for m in re.finditer(r'export\s+(?:const|function)\s+([A-Z]\w*)', p.read_text(encoding='utf8'))})
 PIC = re.compile(r'<(F|Film|PhotoPrint|FullPhoto|DocCard|DocMap|Chart|Cutout|Mount|Spread|StampInset'  # + archive desk photos
                  + ''.join('|' + c for c in _MOTC) + r')\b')
@@ -742,6 +743,14 @@ except Exception as ex:  # noqa: BLE001
     Wn(f'voice-start check skipped ({ex}): needs numpy + ffmpeg')
 warns += mapres.check(ROOT, scenes, s)
 import plancheck  # noqa: E402
+# the photo scenes get this video's own style from Codex (producer 2026-12-16); `.lookstyle` = made after that day
+if (ROOT / '.lookstyle').exists():
+    import lookstyle  # noqa: E402
+    _st = json.loads(lookstyle.STATE.read_text()) if lookstyle.STATE.exists() else None
+    _left = [i for i in lookstyle.photo_scenes(ROOT) if _st is None or (_st['result'] != 'limit' and i not in _st['walls'])]
+    if _left:
+        E(f'{len(_left)} photo scenes are still prints on the kit walls ({", ".join(_left[:8])}{" ..." if len(_left) > 8 else ""}): '
+          + ('when the cut is finished run tools/lookstyle.py' if _st is None else 'run tools/lookstyle.py with their ids'))
 errs += plancheck.check(ROOT, scenes, W)
 if not a.no_repeats:
     try:

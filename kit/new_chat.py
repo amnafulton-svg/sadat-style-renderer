@@ -176,6 +176,20 @@ for _m in _past:
         if _fw:
             _ideas.append(f'    figures: {_fw[:160]}')
 MOTION = '\n'.join(_ideas) or '  - (none yet)'
+LOOKSTEP = LOOKDONE = LOOKFINAL = ''
+if a.style == 'walls':  # producer 2026-12-16: every video its own style where photos appear, made by Codex
+    LOOKSTEP = f'''
+## Photo scenes: this video's own style (producer, 2026-12-16)
+Cut the photo scenes with `PhotoPrint` as usual: the right pictures, names and dates on their words. Don't polish
+their wall layout. When the whole cut is finished and its other ERRORs are fixed, run `{PY} tools/lookstyle.py` in the
+background (an hour or more): Codex invents one style from this story and redesigns every photo scene in it. Leave `src/timeline/` alone
+meanwhile. Then look at every one of those scenes yourself (`tools/board.py --every 2.5`) against its words: the right
+people and facts, nothing cut off, no face covered, readable, finished looking. Fix small things by hand or send
+scenes back with `--note`. Exit 3 (Codex usage limit): the scenes left over keep the walls, go on.
+'''
+    LOOKDONE = '- `tools/lookstyle.py` has run on the finished cut and you have looked at its scenes,\n'
+    LOOKFINAL = (' Photo scenes built in `src/timeline/look/` are this video\'s own style (`_codex/look_notes.md`): judge them '
+                 'on picture, words, faces and readability, fix them inside that style, never put the kit\'s prints or walls back.')
 (proj / 'CLAUDE.md').write_text(f'''# {name}
 
 A Sadat-style documentary built in Remotion from this folder, by you, in this one chat.
@@ -275,14 +289,14 @@ put a `- **Figures:**` line in motion.md saying how. The last videos used these 
 sea, land, a camp, a city; medium for objects on a table). The brief says only what each scene is (id, part file,
 from/to, the spoken words and figures), never how it looks. You still check every scene's stills and fix them; exit
 3 (Codex usage limit) = build those scenes yourself.
-
+{LOOKSTEP}
 ## How the work is split (the producer's choice)
 {SPLIT}
 
 ## Done =
 - `{PY} tools/validate.py` shows **0 ERRORs** (fix every one; WARNs fixed or explained in NOTES.md),
 - `npx tsc --noEmit` is clean,
-- **the Final check has passed** (the section workflow's step that made its cuts match the words). When the cut is
+{LOOKDONE}- **the Final check has passed** (the section workflow's step that made its cuts match the words). When the cut is
   finished, start ONE fresh subagent (general-purpose, `model: "opus"`, foreground) with this brief, word for word:
   "You are the Final check of this Sadat-style video. Read `CLAUDE.md`, `EDITING_RULES.md`, `plan.md` and NOTES.md.
   1. `npx tsc --noEmit` passes. 2. `{PY} tools/validate.py`: zero ERRORs except the one saying the Final check is
@@ -291,7 +305,7 @@ from/to, the spoken words and figures), never how it looks. You still check ever
   spoken over each tile, in `_review/`. Open every board. Per tile: does the picture show what its words say at that
   moment (the thing named, the right era/place/person, and nothing in the frame that fights the line: people doing
   something else, a different kind of programme), nothing clipped, labels readable and not colliding, every red ring (its own 'ring close-up' tile) on the thing its words name with no caption over it, 4:3 film
-  padded, strips on the right person, every number scene this video's own motion design from motion.md (no chart, no lone big number) with its figures readable and inside the frame. Every 3D scene looks like a real filmed object (photo sky and reflections, real materials, people shaped like people): reject plain grey or block-figure 3D and fix it. Every word and figure reads the right way round (never mirror-reversed type). Then run `{PY} tools/board.py --every 2.5` (one tile every 2.5 s, the way the producer checks the render) and open every board too: tags or labels half typed, empty or cut by the frame edge, black or white frames, a 3D result (printed sheet, stack) that comes up blank, a picture that stops matching its words as the narration moves on. Also across tiles: the same shot held over several sentences, the same crowd,
+  padded, strips on the right person, every number scene this video's own motion design from motion.md (no chart, no lone big number) with its figures readable and inside the frame. Every 3D scene looks like a real filmed object (photo sky and reflections, real materials, people shaped like people): reject plain grey or block-figure 3D and fix it.{LOOKFINAL} Every word and figure reads the right way round (never mirror-reversed type). Then run `{PY} tools/board.py --every 2.5` (one tile every 2.5 s, the way the producer checks the render) and open every board too: tags or labels half typed, empty or cut by the frame edge, black or white frames, a 3D result (printed sheet, stack) that comes up blank, a picture that stops matching its words as the narration moves on. Also across tiles: the same shot held over several sentences, the same crowd,
   room or film shown twice. Fix every flagged tile with small Edits (a wrong shot: search again with
   `tools/source.py`, open only the sheet you take the new in-point from, or use the best real photo), then re-board
   only the fixed range and look again. 4. Run tsc + validate.py once more. Write `_parts/FINAL.md`: what you fixed
@@ -302,6 +316,8 @@ from/to, the spoken words and figures), never how it looks. You still check ever
   (so any change after the check needs the check again; keep later changes for the producer's notes).
 Do not render the full video unless the producer asks; then: `{PY} "{REPO / "ship.py"}" .`
 ''', encoding='utf8')
+if a.style == 'walls':
+    (proj / '.lookstyle').write_text('photo scenes get their own style: tools/lookstyle.py\n', encoding='utf8')
 (proj / '.onechat').write_text('one-chat project: plan.md + film search rules (tools/plancheck.py)\n', encoding='utf8')
 (proj / '.gitignore').write_text('node_modules/\n_cache/\n_stills/\n_sheets/\nout/\n', encoding='utf8')
 print('created', proj)
