@@ -35,7 +35,8 @@ FIRST, BATCH, SIDE = 8, 14, 3  # scenes in the first run, in each later run, run
 STOP_AT = 92  # % of the weekly Codex allowance: do not start a style that cannot be finished
 OTHER = re.compile(r'<(F|Film|FullPhoto|DocMap|DocCard|HeadlineCard|ChainBoard|Cutout|Chart|SpeechInsert)\b')
 SEED = ('  - the silver market as a 1970s pinball machine\n'
-        '  - grave robbing as a printing press pulled by a red rope on a windlass (cream, black, vermilion)')
+        '  - grave robbing as a printing press pulled by a red rope on a windlass (cream, black, vermilion)\n'
+        '  - the Berlin blockade as a bright airline poster with painted clouds and route bands (blue, orange)')
 
 
 def part_files(root=ROOT):
@@ -91,7 +92,12 @@ def past_styles():
     return '\n'.join(out + [SEED])
 
 
-HOUSE = '''He spots "AI slop" at once and hates it: thin rules with dots or diamonds, small letter-spaced capitals above a title, name / role / note stacks, gold on black, pills, glass cards, glows, gradient fades, rubber stamps, fake-vintage clutter, random props, meaningless lettering, shadows or outlines on text, grain or dust over everything, the usual font pairs.
+# producer 2026-12-16 on the Berlin test (flat bright blue and orange, cartoon clouds)
+AUDIENCE = '''The viewers are older adults who love serious history. The last attempt had flat bright blue and orange with cartoon clouds, and the producer said: "the colors looks childish, my audience is for old people". So the colours are grown-up: deep, muted and few, taken from real things of the time and place, with the weight and quiet of a fine history book or a museum, and black-and-white photos sit naturally in them. Nothing that looks like a children's book, a cartoon, an app or an advert: no bright primaries, no candy colours, no flat cartoon drawing. Grown-up is not dull: keep contrast, depth and light, and do not fall back on sepia, beige parchment or gold on black. Lettering is large, calm and easy to read for older eyes.'''
+
+HOUSE = '''{audience}
+
+He spots "AI slop" at once and hates it: thin rules with dots or diamonds, small letter-spaced capitals above a title, name / role / note stacks, gold on black, pills, glass cards, glows, gradient fades, rubber stamps, fake-vintage clutter, random props, meaningless lettering, shadows or outlines on text, grain or dust over everything, the usual font pairs.
 
 Rules of the house: change only the `el` (and its import) of your scenes, with small edits, and keep their ids, times and `enter`. Export each scene's component by name from src/timeline/look/ (`export const Name`) and put its name in the `el` as a tag. Files go in public/look/ (under 40 MB for the whole video). Animate only from the frame number (useScene and useCue in src/lib/scene.tsx give the scene frame and turn a narration second into a frame). No source or credit on the picture; the top right corner (x > 1430, y < 130) belongs to a source note. Do not use the kit's PhotoPrint, tags or walls. Every photo or clip a scene shows now stays in that scene and in no other; the facts, names and dates come from its labels and the script, never invented. The real photos stay real and recognisable: never alter, redraw or invent a person or a document. Faces are never covered, by words or anything else. Do not blow a small or damaged photo up until it turns soft. Everything that must be read is readable on a phone. Change nothing else and install nothing.
 
@@ -125,7 +131,7 @@ Before building, write down three quite different ideas in _codex/ideas.md, and 
 
 {IMAGES}
 
-{HOUSE.format(stills='_codex/stills')}
+{HOUSE.format(audience=AUDIENCE, stills='_codex/stills')}
 
 Finish with _codex/look_notes.md: first a title line naming the idea, then the idea in two sentences, then what the next designers need to carry it on (the components and how to use them, colours, typefaces, how pictures arrive, what never to do), one line per scene, and the source and licence of every file you added.'''
 
@@ -141,7 +147,7 @@ Things happen on the spoken word that names them, with weight and intention, and
 
 {IMAGES}
 
-{HOUSE.format(stills=f'_codex/stills_b{k}')}
+{HOUSE.format(audience=AUDIENCE, stills=f'_codex/stills_b{k}')}
 
 Other designers work in this folder at the same time on other scenes. Put your scenes in src/timeline/look/b{k}.tsx (more files: b{k}_*.tsx, public/look/b{k}_*), use the shared components but do not change them or anyone else's files, and edit the part files only with small patches. If a check fails in a file that is not yours, wait a minute and try again.
 
@@ -158,7 +164,7 @@ What is wrong or missing:
 
 {IMAGES}
 
-{HOUSE.format(stills='_codex/stills_redo')}
+{HOUSE.format(audience=AUDIENCE, stills='_codex/stills_redo')}
 
 Add a line per scene to _codex/look_notes.md.'''
 
@@ -235,6 +241,7 @@ def main():
     ap.add_argument('ids', nargs='*')
     ap.add_argument('--note', default='')
     ap.add_argument('--list', action='store_true')
+    ap.add_argument('--first', action='store_true', help='stop after the first 8 scenes (to show the style before the rest)')
     a = ap.parse_args()
     ids = photo_scenes()
     if a.list:
@@ -281,6 +288,9 @@ def main():
             if limit:
                 finish(before, ids, 'limit')
             sys.exit('the first run failed (_codex/look_first.log), the walls are back: run lookstyle.py again')
+    if a.first:
+        print('first scenes ready: run lookstyle.py again for the rest')
+        return
     rest = photo_scenes()
     done = [i for i in ids if i not in rest] or ['(see the notes)']
     n = max(1, round(len(rest) / BATCH)) if rest else 0
