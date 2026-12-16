@@ -176,8 +176,9 @@ for _m in _past:
         if _fw:
             _ideas.append(f'    figures: {_fw[:160]}')
 MOTION = '\n'.join(_ideas) or '  - (none yet)'
+LOOK_ON = False  # producer 2026-12-16: off until he approves a look (True = on again for new videos)
 LOOKSTEP = LOOKDONE = LOOKFINAL = ''
-if a.style == 'walls':  # producer 2026-12-16: every video its own style where photos appear, made by Codex
+if LOOK_ON and a.style == 'walls':  # producer 2026-12-16: every video its own style where photos appear, made by Codex
     LOOKSTEP = f'''
 ## Photo scenes: this video's own style (producer, 2026-12-16)
 Cut the photo scenes with `PhotoPrint` as usual: the right pictures, names and dates on their words. Don't polish
@@ -316,7 +317,7 @@ from/to, the spoken words and figures), never how it looks. You still check ever
   (so any change after the check needs the check again; keep later changes for the producer's notes).
 Do not render the full video unless the producer asks; then: `{PY} "{REPO / "ship.py"}" .`
 ''', encoding='utf8')
-if a.style == 'walls':
+if LOOK_ON and a.style == 'walls':
     (proj / '.lookstyle').write_text('photo scenes get their own style: tools/lookstyle.py\n', encoding='utf8')
 (proj / '.onechat').write_text('one-chat project: plan.md + film search rules (tools/plancheck.py)\n', encoding='utf8')
 (proj / '.gitignore').write_text('node_modules/\n_cache/\n_stills/\n_sheets/\nout/\n', encoding='utf8')

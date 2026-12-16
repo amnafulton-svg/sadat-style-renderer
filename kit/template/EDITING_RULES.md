@@ -151,7 +151,8 @@ Moving between these three planes means something. Film → board says "now look
    sheets (no mirror-reversed "real lead type": POW 2026-12-13 read 371,683 as 386,173), and the scene's result (the
    printed proof, the filled stack) shows its figure: still the moment after the action, not only mid-scene.
    A real old chart named in the script still goes on a `DocCard` with `trace` (step above).
-   **Photo scenes get this video's own style (producer 2026-12-16).** Cut them with `PhotoPrint` as always (right
+   **Photo scenes get this video's own style (producer 2026-12-16), only when CLAUDE.md has a section "Photo
+   scenes: this video's own style"; without it skip this note and never run `tools/lookstyle.py`.** Cut them with `PhotoPrint` as always (right
    picture, names and dates on their words), without polishing the wall layout: when the cut is finished,
    `tools/lookstyle.py` has Codex redesign every one of them in a style invented for this story. After that the style
    wins over the print, tag and wall rules here for those scenes; never put the kit's prints back.
