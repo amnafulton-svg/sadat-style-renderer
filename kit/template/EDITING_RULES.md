@@ -124,6 +124,8 @@ Moving between these three planes means something. Film → board says "now look
    what is cut off, unreadable or covered before you move on.
    No rubber stamps or tilted red boxed words ("SOLD OUT", "-84%", producer 2026-12-12: they look like an AI
    edit): the figure lives in the scene itself (the tape, the board, the counter, the pile).
+   Never a small diamond, star or other ornament beside a date, a word or a line of type ("◆ JANUARY 1946 ◆" on a
+   calendar, producer 2026-12-18: "never ever"); validate errors on it. A date stands alone.
    No floating info boxes either: a dark panel with a thin coloured rule, a small letter-spaced caps line and a big
    serif figure under it (producer 2026-12-12: "every claude edit is using it"). Write the figure ON the scene's
    things, in this video's own hand: chalk on the slate, a paper price tag tied to the pan, ink in the ledger, paint

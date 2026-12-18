@@ -44,6 +44,8 @@ installed; animate only with useCurrentFrame). How each scene looks and moves is
 must be correct, readable, the right way round, inside the frame, and land on their spoken words. The 3D should look
 like real filmed objects and places: you may download free CC0 models, textures and HDRIs (Poly Haven, ambientCG) into
 public/3d/ (keep it small, 1K-2K maps). No grain, noise, dust or film overlay over these scenes.
+Never put a small diamond, star, dot or other ornament before, after or between words, dates or lines of type, drawn or
+typed: the producer calls it AI slop and never wants to see it. A date stands alone.
 
 Put your files in src/timeline/motion/cx_{name}/ and set each listed scene's `el` in its part file. Change nothing
 else and install no packages. If motion.md is empty or missing, write a first line naming the idea of this video's

@@ -74,6 +74,16 @@ for bad in ('MapBlinds', 'TitleCard', 'Epigraph', 'Flash', 'Ribbon'):
     if re.search(rf'<{bad}\b', s):
         E(f'banned layer <{bad}> (Sadat-style rules: no title intro, no red-line blinds map, no white flash, no light ribbons)')
 
+# no small diamond beside type (producer 2026-12-18, "never ever": "◆ JANUARY 1946 ◆" on a calendar leaf); rank stars are fine
+for _p in sorted((ROOT / 'src/timeline').rglob('*.ts*')):
+    _t = _p.read_text(encoding='utf8', errors='replace')
+    for _o in re.finditer(r'[◆◇♦♢❖✦✧⬥⬦⬩⋄✶✴✷]|\\u(?:25c6|25c7|2666|2662|2756|2726|2727|2b25|2b26|2b29|22c4)'
+                          r'|rotate\(\s*-?Math\.PI\s*/\s*4\s*\)[^}]{0,90}?(?:fill|stroke)Rect\(\s*-(\d+)', _t, re.I):
+        if _o.group(1) and int(_o.group(1)) > 40:
+            continue  # a big turned square is a thing in the scene, not an ornament
+        E(f'{_p.relative_to(ROOT)}:{_t.count(chr(10), 0, _o.start()) + 1}: a small diamond ornament: remove it, '
+          'dates and words stand alone (producer: never)')
+
 for hn in re.finditer(r'<HandNote\b((?:[^>"\'{]|"[^"]*"|\'[^\']*\'|\{\[[^\]]*\]\}|\{[^{}]*\})*?)/>', s, re.S):
     if not re.search(r'\bto=\{', hn.group(1)):
         t = re.search(r'text="([^"]*)"', hn.group(1))
