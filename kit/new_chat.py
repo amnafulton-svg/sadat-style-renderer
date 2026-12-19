@@ -44,6 +44,9 @@ ap.add_argument('--no-speeches', action='store_true',
 ap.add_argument('--style', choices=('walls', 'archive'), default='walls',
                 help='archive: photos and names on the archive paper desk (kit/styles/archive, the Archive style '
                      'page); GPT draws its margin sketches for the story (tools/sketches.py)')
+ap.add_argument('--old-charts', action='store_true',
+                help="the Test videos page (producer 2026-12-19): the kit's own charts and number parts, no motion design "
+                     'of its own, no GPT/Codex (kit/oldcharts.md)')
 ap.add_argument('--launch', action='store_true', help='start the chat in tmux (Opus 5.5, auto permissions)')
 a = ap.parse_args()
 
@@ -127,7 +130,17 @@ if proj.exists():
 
 shutil.copytree(KIT / 'template', proj, ignore=shutil.ignore_patterns(
     'node_modules', '_cache', '_stills', '_sheets', '_review', '__pycache__', *HELPERS,
-    *(('speech.py',) if a.no_speeches else ())))
+    *(('speech.py',) if a.no_speeches else ()),
+    *(('codex3d.py', 'lookstyle.py', 'look_liked', 'motion_samples.tsx') if a.old_charts else ())))
+if a.old_charts:  # numbers as they were before 2026-12-12; .oldcharts switches validate.py's number rules back too
+    row5, row6, step5 = (KIT / 'oldcharts.md').read_text(encoding='utf8').split('\n', 2)
+    rules = proj / 'EDITING_RULES.md'
+    r = rules.read_text(encoding='utf8')
+    for pat, new in ((r'^\| 5 \|[^\n]*$', row5), (r'^\| 6d \|[^\n]*$', row6), (r'^5\. \*\*Numbers.*?(?=^6\. )', step5)):
+        r, n = re.subn(pat, lambda _: new, r, flags=re.M | re.S)
+        assert n == 1, f'EDITING_RULES.md changed, --old-charts needs updating: {pat}'
+    rules.write_text(r, encoding='utf8')
+    (proj / '.oldcharts').write_text("the kit's own charts, no motion design (tools/validate.py)\n", encoding='utf8')
 shutil.copy2(script, proj / 'script.md')
 STYLE = ''
 sketcher = None
@@ -176,11 +189,11 @@ for _m in _past:
         if _fw:
             _ideas.append(f'    figures: {_fw[:160]}')
 MOTION = '\n'.join(_ideas) or '  - (none yet)'
-LOOK_ON = False  # producer 2026-12-16: off until he approves a look (True = on again for new videos)
+LOOK_ON = False  # look approved by the producer 2026-12-19; on after the full-length test (allowance per video!)
 LOOKSTEP = LOOKDONE = LOOKFINAL = ''
-if LOOK_ON and a.style == 'walls':  # producer 2026-12-16: every video its own style where photos appear, made by Codex
+if LOOK_ON and a.style == 'walls' and not a.old_charts:  # producer 2026-12-16: every video its own style where photos appear, made by Codex
     LOOKSTEP = f'''
-## Photo scenes: this video's own style (producer, 2026-12-16)
+## Photo scenes: this video's own style (producer, 2026-12-19)
 Cut the photo scenes with `PhotoPrint` as usual: the right pictures, names and dates on their words. Don't polish
 their wall layout. When the whole cut is finished and its other ERRORs are fixed, run `{PY} tools/lookstyle.py` in the
 background (an hour or more): Codex invents one style from this story and redesigns every photo scene in it. Leave `src/timeline/` alone
@@ -191,6 +204,29 @@ scenes back with `--note`. Exit 3 (Codex usage limit): the scenes left over keep
     LOOKDONE = '- `tools/lookstyle.py` has run on the finished cut and you have looked at its scenes,\n'
     LOOKFINAL = (' Photo scenes built in `src/timeline/look/` are this video\'s own style (`_codex/look_notes.md`): judge them '
                  'on picture, words, faces and readability, fix them inside that style, never put the kit\'s prints or walls back.')
+if a.old_charts:
+    NUMBERS = '''## Numbers: the kit's own charts (a test video)
+Use the kit's charts and number parts as they are (`Chart`, `BigSerif`, `layers/Numbers.tsx`: EDITING_RULES step 5).
+No motion design of its own, no `motion.md`, no three.js scenes, no GPT or Codex: this video is only a test.
+'''
+    ENDS, NUMCHECK = 'Chart', ''
+else:
+    NUMBERS = f'''## Numbers: your own motion design (producer, 2026-12-12)
+Every video gets its own motion graphics for its numbers, invented for this story: no line or bar charts, no big
+number standing alone, no fixed template (EDITING_RULES step 5; write `motion.md` first, build in
+`src/timeline/motion/`). No red stamps and no floating info boxes (dark panel, thin rule, small caps line, big
+serif figure): every Claude edit had them. Write each figure ON the scene's things in this video's own hand, and
+put a `- **Figures:**` line in motion.md saying how. The last videos used these ideas; never repeat one or its look:
+{MOTION}
+3D number scenes are built by Codex: `{PY} tools/codex3d.py high|medium _codex/<name>.md` (high for scenery: sky,
+sea, land, a camp, a city; medium for objects on a table). The brief says only what each scene is (id, part file,
+from/to, the spoken words and figures), never how it looks. You still check every scene's stills and fix them; exit
+3 (Codex usage limit) = build those scenes yourself.
+'''
+    ENDS = 'motion scene'
+    NUMCHECK = (", every number scene this video's own motion design from motion.md (no chart, no lone big number) with its "
+                'figures readable and inside the frame. Every 3D scene looks like a real filmed object (photo sky and '
+                'reflections, real materials, people shaped like people): reject plain grey or block-figure 3D and fix it')
 (proj / 'CLAUDE.md').write_text(f'''# {name}
 
 A Sadat-style documentary built in Remotion from this folder, by you, in this one chat.
@@ -279,18 +315,7 @@ The section workflow found better film than one chat because it planned every se
 10. **Handwriting only points at a person.** `HandNote` needs an arrow to someone; a line for a print or photo with
    no person is a `SideLine` (Rome 2026-11-28: handwriting everywhere looked templated).
 {SPEECH}
-## Numbers: your own motion design (producer, 2026-12-12)
-Every video gets its own motion graphics for its numbers, invented for this story: no line or bar charts, no big
-number standing alone, no fixed template (EDITING_RULES step 5; write `motion.md` first, build in
-`src/timeline/motion/`). No red stamps and no floating info boxes (dark panel, thin rule, small caps line, big
-serif figure): every Claude edit had them. Write each figure ON the scene's things in this video's own hand, and
-put a `- **Figures:**` line in motion.md saying how. The last videos used these ideas; never repeat one or its look:
-{MOTION}
-3D number scenes are built by Codex: `{PY} tools/codex3d.py high|medium _codex/<name>.md` (high for scenery: sky,
-sea, land, a camp, a city; medium for objects on a table). The brief says only what each scene is (id, part file,
-from/to, the spoken words and figures), never how it looks. You still check every scene's stills and fix them; exit
-3 (Codex usage limit) = build those scenes yourself.
-{LOOKSTEP}
+{NUMBERS}{LOOKSTEP}
 ## How the work is split (the producer's choice)
 {SPLIT}
 
@@ -302,11 +327,11 @@ from/to, the spoken words and figures), never how it looks. You still check ever
   "You are the Final check of this Sadat-style video. Read `CLAUDE.md`, `EDITING_RULES.md`, `plan.md` and NOTES.md.
   1. `npx tsc --noEmit` passes. 2. `{PY} tools/validate.py`: zero ERRORs except the one saying the Final check is
   missing (that one clears when you write `_parts/FINAL.md`). 3. Whole-cut review boards: `{PY} tools/board.py`
-  stills every scene mid-scene plus the end frame of every DocMap, motion scene and DocCard, 12 per board with the words
+  stills every scene mid-scene plus the end frame of every DocMap, {ENDS} and DocCard, 12 per board with the words
   spoken over each tile, in `_review/`. Open every board. Per tile: does the picture show what its words say at that
   moment (the thing named, the right era/place/person, and nothing in the frame that fights the line: people doing
   something else, a different kind of programme), nothing clipped, labels readable and not colliding, every red ring (its own 'ring close-up' tile) on the thing its words name with no caption over it, 4:3 film
-  padded, strips on the right person, every number scene this video's own motion design from motion.md (no chart, no lone big number) with its figures readable and inside the frame. Every 3D scene looks like a real filmed object (photo sky and reflections, real materials, people shaped like people): reject plain grey or block-figure 3D and fix it.{LOOKFINAL} Every word and figure reads the right way round (never mirror-reversed type). Then run `{PY} tools/board.py --every 2.5` (one tile every 2.5 s, the way the producer checks the render) and open every board too: tags or labels half typed, empty or cut by the frame edge, black or white frames, a 3D result (printed sheet, stack) that comes up blank, a picture that stops matching its words as the narration moves on. Also across tiles: the same shot held over several sentences, the same crowd,
+  padded, strips on the right person{NUMCHECK}.{LOOKFINAL} Every word and figure reads the right way round (never mirror-reversed type). Then run `{PY} tools/board.py --every 2.5` (one tile every 2.5 s, the way the producer checks the render) and open every board too: tags or labels half typed, empty or cut by the frame edge, black or white frames, a 3D result (printed sheet, stack) that comes up blank, a picture that stops matching its words as the narration moves on. Also across tiles: the same shot held over several sentences, the same crowd,
   room or film shown twice. Fix every flagged tile with small Edits (a wrong shot: search again with
   `tools/source.py`, open only the sheet you take the new in-point from, or use the best real photo), then re-board
   only the fixed range and look again. 4. Run tsc + validate.py once more. Write `_parts/FINAL.md`: what you fixed
@@ -317,7 +342,7 @@ from/to, the spoken words and figures), never how it looks. You still check ever
   (so any change after the check needs the check again; keep later changes for the producer's notes).
 Do not render the full video unless the producer asks; then: `{PY} "{REPO / "ship.py"}" .`
 ''', encoding='utf8')
-if LOOK_ON and a.style == 'walls':
+if LOOK_ON and a.style == 'walls' and not a.old_charts:
     (proj / '.lookstyle').write_text('photo scenes get their own style: tools/lookstyle.py\n', encoding='utf8')
 (proj / '.onechat').write_text('one-chat project: plan.md + film search rules (tools/plancheck.py)\n', encoding='utf8')
 (proj / '.gitignore').write_text('node_modules/\n_cache/\n_stills/\n_sheets/\nout/\n', encoding='utf8')
