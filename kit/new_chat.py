@@ -189,7 +189,7 @@ for _m in _past:
         if _fw:
             _ideas.append(f'    figures: {_fw[:160]}')
 MOTION = '\n'.join(_ideas) or '  - (none yet)'
-LOOK_ON = False  # look approved by the producer 2026-12-19; on after the full-length test (allowance per video!)
+LOOK_ON = True  # producer 2026-12-20: on for new videos after the realistic-materials look and the GitHub test (run 50664113429) passed; Test page (--old-charts) and archive style stay without it
 LOOKSTEP = LOOKDONE = LOOKFINAL = ''
 if LOOK_ON and a.style == 'walls' and not a.old_charts:  # producer 2026-12-16: every video its own style where photos appear, made by Codex
     LOOKSTEP = f'''
