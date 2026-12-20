@@ -5,14 +5,13 @@
     python tools/lookstyle.py s3_a s4_b --note "s3_a: the name is cut off; s4_b: too empty"    # redo some scenes
 
 Run it in the background when the cut is finished and before the Final check. First one run reads the script, invents
-the style from something real in the story and builds the first 8 scenes; then up to 3 runs side by side carry it
+the style from something real in the story and builds the first 3 scenes; then up to 3 runs side by side carry it
 through the rest, so no photo is left on the kit's walls. Film, full-screen photos, maps, documents, charts and number
 scenes are never touched. The walls version of every part file is kept in _codex/look_walls/.
 Exit 3 = Codex usage limit: the scenes it did not reach keep the kit's walls, nothing more to do.
 
-Why: "keep the same video making like usual but every video has its own style ... just for those scenes". A first
-version that fixed positions and sizes was rejected ("kept same style just changed the layout"), so the brief gives
-full freedom; the idea must come from something real in the story (silver market as a pinball machine: "why pinball?").
+Why: "i dont like the repetitive ... same frame same background same style over and over on all the videos". One theme
+inside a video is fine, it must change from video to video (producer 2026-12-19, after the approved 3-minute test).
 """
 import argparse
 import fcntl
@@ -31,12 +30,15 @@ STATE = OUT / 'look_state.json'
 PARTS = ROOT / 'src/timeline/parts'
 LOOK = ROOT / 'src/timeline/look'
 CODEX = Path.home() / '.local/bin/codex'
-FIRST, BATCH, SIDE = 8, 14, 3  # scenes in the first run, in each later run, runs at once (all videos together)
+FIRST, BATCH, SIDE = 3, 8, 3  # scenes in the first run, in each later run, runs at once (all videos together)
+NEXT_EFFORT = 'medium'  # the world is designed at high; carrying it on at medium spares the weekly allowance
 STOP_AT = 92  # % of the weekly Codex allowance: do not start a style that cannot be finished
 OTHER = re.compile(r'<(F|Film|FullPhoto|DocMap|DocCard|HeadlineCard|ChainBoard|Cutout|Chart|SpeechInsert)\b')
-SEED = ('  - the silver market as a 1970s pinball machine\n'
-        '  - grave robbing as a printing press pulled by a red rope on a windlass (cream, black, vermilion)\n'
-        '  - the Berlin blockade as a bright airline poster with painted clouds and route bands (blue, orange)')
+LIKED = Path(__file__).resolve().parent / 'look_liked'  # frames the producer approved (quality level, never the look)
+SEED = ('  - a 1934 Treasury cash room: green enamel, brass wickets, oxblood leather, a counter balance, the vault\n'
+        '  - a medicine showman\'s wagon and street: blue planks, oval portrait plaque, snake, giant pen, paper leaves\n'
+        '  - the silver market as a 1970s pinball machine\n'
+        '  - the Berlin blockade as a flat airline poster with painted clouds')
 
 
 def part_files(root=ROOT):
@@ -92,79 +94,70 @@ def past_styles():
     return '\n'.join(out + [SEED])
 
 
-# producer 2026-12-16 on the Berlin test (flat bright blue and orange, cartoon clouds)
-AUDIENCE = '''The viewers are older adults who love serious history. The last attempt had flat bright blue and orange with cartoon clouds, and the producer said: "the colors looks childish, my audience is for old people". So the colours are grown-up: deep, muted and few, taken from real things of the time and place, with the weight and quiet of a fine history book or a museum, and black-and-white photos sit naturally in them. Nothing that looks like a children's book, a cartoon, an app or an advert: no bright primaries, no candy colours, no flat cartoon drawing. Grown-up is not dull: keep contrast, depth and light, and do not fall back on sepia, beige parchment or gold on black. Lettering is large, calm and easy to read for older eyes.'''
+# The brief behind the 3-minute gold test the producer approved ("i like it", 2026-12-19). His words that shaped it:
+# "the material it looks like a comic book", "the images should speaks louder than the text", "in one video its fine to
+# follow same theme what should be different is from a video to abother video". Keep it short: long ban lists made GPT
+# play safe.
+WANT = '''WHAT HE WANTS. Look at the pictures in tools/look_liked/: they are from other videos and show the quality level he approved: a place that looks built by hand and filmed, real materials, one weighty action that tells the sentence without sound, the real photograph part of the place. Never reuse their look.
+- One theme for the whole video, invented from its own story and new: no other video has had it. Make it wide enough to travel: its scenes play in several real places of that theme, indoors and outdoors, close on a desk or wide across a room, at different hours and in different light, so that the background, the main colour and the main material change as the story moves on. Lettering, craft and the way of moving hold it together. The last test was liked less because all 23 scenes stood in the same blue water.
+- Real things at their real size, as a film crew would find them on location. Never a scale model, toy, miniature or diorama, and never an object put together from plain boxes and cylinders in clean colours: that is what made the last test look like a toy. Build the few objects of a scene richly: start from a scanned or finely made CC0 model (Poly Haven and others) wherever one exists, with its own wear, dirt, scratches, rounded edges and uneven roughness. What cannot be made convincing (whole ships, vehicles, cities, crowds, wide open water) stays in the real photographs; show instead a real thing from that place that can.
+- Believable material: photographed PBR texture, thickness, worn edges, one soft directional light, real contact shadows, natural depth of field. Never a comic book: no outlines, flat vector fills, hatching, drawn rays, tinted photographs. Photographs of real period objects (Met, Smithsonian, Library of Congress, Commons; public domain or CC0), CC0 scans and Poly Haven / ambientCG textures are the best sources.
+- Wood and metal give a computer picture away first ("some of the wood and metal still looks computer-made"; fixed and then approved 2026-12-20). What fixed it: wood grain at its true scale, running along every single piece, each board its own part of the scan, sawn ends and mitres where a joiner has them; metal and varnish reflecting a real photographed room or sky (HDRI), never an even sheen; soft dark contact where parts meet (baked in Blender Cycles for what stands still: ~/blender/current/blender); paint worn and rusted only at edges, bolts and where hands go, its colour a little dull; a different wood, metal, paint and light from one place of the story to the next. How it was coded: tools/look_liked/materials_notes.md and materials_stock.tsx.txt (borrow the technique, choose your own materials).
+- Enough light to enjoy it: depth and shadow, but the place, the metal and the wood can be seen, also on a phone. A dim brown room with a blurred hall behind every picture gets tiring.
+- The people and places are the subject. The real photograph is large, sharp, recognisable, and stays as it was taken: never redrawn, warped, recoloured or covered; no larger than its pixels bear. Cut people out only when the edge comes out clean; a whole photograph used as a physical thing is just as good. No object or word crosses a face.
+- The picture tells the sentence: things happen on the spoken word that names them, with weight. Best liked so far: weights going onto a balance one after the other as two presidents are named, and certificates going under a counter lip whose tray comes back empty. A photograph merely standing on a holder with a nameplate is the weakest answer. Every object is there because the narrator's words put it there; a viewer should never ask why it is on screen.
+- 3D where it earns its place, and sometimes a simple, flat, still, well-composed picture with one small telling movement. Let the sentence decide; no quota, no rotation.
+- Nobody waits: the picture is there from the first frame of the scene, no empty holder or tray before it unless the emptiness is the point, and something is worth watching until the cut. The photograph stays for its whole sentence.
+- Text only as a physical part of the set: the name of a person or place, or a date, once, clear of every edge and fold. Keep the facts of the present names, tags and dates exactly; drop descriptions nobody needs; add no fact of your own. Never words that repeat the narrator. Documents, certificates and cartoons are shown as they are.
+- The viewers are older people who love serious history: deep, muted, natural colour, calm and readable, large lettering. Never a diamond or star beside words; no museum frames, dark grid wall, glows, grain, flashing, jitter or collage clutter. A serious story is never made jokey, and there is no gore.'''
 
-HOUSE = '''{audience}
+RULES = '''RULES. Change only the `el` (and its import) of your scenes, with small edits, and keep their ids, times and `enter`. Film, full-screen photos, maps, documents and number scenes stay untouched. Export each scene's component by name (`export const Name`) from src/timeline/look/ and put its name in the `el` as a tag. Files go in public/look/ (under 80 MB for the whole video). Do not use the kit's PhotoPrint, tags or walls. Every photo or clip a scene shows now stays in that scene and in no other. Nothing important in the top right corner (x > 1430, y < 130), no source or credit on the picture. No AI-made images. Load three.js textures and models in a component inside the ThreeCanvas, never in the one that renders it (the render hangs otherwise). Animate from the frame number only (useScene and useCue in src/lib/scene.tsx give the scene frame and turn a narration second into a frame). Under 3 seconds a frame on a CPU-only machine. Render no video, install nothing, change nothing else.
+Check with `npx tsc --noEmit` and `node tools/stills.mjs {stills} <narration seconds...>`, one call for many seconds, every 0.5-1 s through each scene; view them at full size next to the sentence being spoken and fix clumsy edges, things passing through each other, unreadable or cut names, odd light spots, dead stretches and anything that looks computer-made or cheap. Cutting people or objects out: tools/cutout.py (Python is ~/yt/.venv/bin/python).'''
 
-He spots "AI slop" at once and hates it: a small diamond or star beside a date or words (never, ever), thin rules with dots or diamonds, small letter-spaced capitals above a title, name / role / note stacks, gold on black, pills, glass cards, glows, gradient fades, rubber stamps, fake-vintage clutter, random props, meaningless lettering, shadows or outlines on text, grain or dust over everything, the usual font pairs.
-
-Rules of the house: change only the `el` (and its import) of your scenes, with small edits, and keep their ids, times and `enter`. Export each scene's component by name from src/timeline/look/ (`export const Name`) and put its name in the `el` as a tag. Files go in public/look/ (under 40 MB for the whole video). Animate only from the frame number (useScene and useCue in src/lib/scene.tsx give the scene frame and turn a narration second into a frame). No source or credit on the picture; the top right corner (x > 1430, y < 130) belongs to a source note. Do not use the kit's PhotoPrint, tags or walls. Every photo or clip a scene shows now stays in that scene and in no other; the facts, names and dates come from its labels and the script, never invented. The real photos stay real and recognisable: never alter, redraw or invent a person or a document. Faces are never covered, by words or anything else. Do not blow a small or damaged photo up until it turns soft. Everything that must be read is readable on a phone. Change nothing else and install nothing.
-
-Check it like a film: `npx tsc --noEmit`, stills with `node tools/stills.mjs {stills} <narration seconds...>`, at least four moments per scene, and frame strips of the movement. Look at them at full size next to the sentence being spoken. Be honest about what looks cheap, empty, confusing or computer-made, and redo it.'''
-
-INTRO = '''This folder is a documentary video made with Remotion (composition "Documentary", 25 fps, 1920x1080), its cut finished. The script is script.md, the scenes are in src/timeline/parts/*.tsx (times in narration seconds), the spoken words with their times in src/lib/words.json, the photos and clips in public/photos and public/footage (src/lib/media.json has their sizes).
+INTRO = '''This folder is a documentary video made with Remotion (composition "Documentary", 25 fps, 1920x1080), its cut finished. Story: script.md. Scenes: src/timeline/parts/*.tsx (times in narration seconds; the `why` gives the sentence behind each). Spoken words with times: src/lib/words.json. Photos and clips: public/photos, public/footage (sizes in src/lib/media.json). The video's own number scenes: motion.md.
 '''
-
-IMAGES = '''If you can generate images, you may, for places, objects, materials and illustration (no real people, no fake photographs or documents, no writing). Free CC0 models and textures (Poly Haven, ambientCG), three.js (@remotion/three) and any Google Font (@remotion/google-fonts) are fine too. tools/cutout.py cuts people and objects out of photos (run Python as ~/yt/.venv/bin/python).'''
 
 
 def brief_first(ids, total):
     return f'''{INTRO}
-You are the art director. Redesign these scenes from an empty frame:
-{listing(ids)}
+The producer is replacing one kind of scene: the photo hung as a tilted print on a dark wall with little tags, the same in every video. This video has {total} of them:
+{listing(photo_scenes())}
 
-They are the first of the video's {total} photo scenes. The others follow in the same style afterwards, made by other designers from your components and notes, so the idea has to be rich enough for all of them: read the whole script first.
+{WANT}
 
-Today each of them is the same thing: tilted photo prints on a wall with little tags. The producer is tired of it. An earlier attempt only swapped the wall, the photo frame and the tag style and kept the arrangement, and he rejected it: "it kept the same style, just changed the background and the image frame". So don't decorate the old layout. Forget it. Take only the real photos and clips of the scene, the words being spoken and the facts in the labels, and invent how this video shows pictures.
-
-You decide everything: composition, scale, cropping, cut-outs, depth, colour, material, drawing, lettering, how pictures and words arrive, how the eye travels, how one idea turns into the next. Words can be huge, tiny, part of the place, or absent when the picture says it. One picture may fill the frame while another lives inside it. 2D, 3D, paper, print, light, physical objects, illustration: whatever this story asks for.
-
-What he is after:
-- A style that could only belong to this video: its place, its years, its people, its trade. Not a generic documentary look, and not the first idea any designer would have (cork boards, desks with clipped photos, detective walls and folders of papers are used up).
-- One strong visual idea that holds the video together, with each scene composed differently because its sentence is different. If two scenes could swap their contents, one of them is not designed yet.
-- He once loved the graphics of a TV show because each moment felt made by hand by people with taste and humour, pictures and words and movement all doing one thing. That feeling is the aim; do not imitate a particular show.
-- Motion is part of the design: things happen on the spoken word that names them, with weight and intention, and something worth watching goes on until the cut. No jitter, no flicker, no endless floating.
-
-Before building, write down three quite different ideas in _codex/ideas.md, and build the one that comes from something real in this story (a thing, a place, a trade, a way of making pictures that is in the script or belonged to it) and fits its mood. Be as bold as you like, but a serious story is never made jokey, no theme is borrowed from elsewhere, and there is no gore. The last videos had these styles; yours must look nothing like any of them:
+The last videos had these worlds; yours must look nothing like any of them:
 {past_styles()}
 
-{IMAGES}
+{RULES.format(stills='_codex/stills')}
 
-{HOUSE.format(audience=AUDIENCE, stills='_codex/stills')}
-
-Finish with _codex/look_notes.md: first a title line naming the idea, then the idea in two sentences, then what the next designers need to carry it on (the components and how to use them, colours, typefaces, how pictures arrive, what never to do), one line per scene, and the source and licence of every file you added.'''
+YOUR PART:
+You go first; colleagues then build the other scenes side by side. Read the whole script. (1) Invent this video's world, from a thing, a place or a trade that is really in this story, rich enough for all {total} scenes, and write it in _codex/look_notes.md, about one page: first a title line naming the world, then the idea in two sentences, its places (each with its own materials, light and colour), lettering, how the camera moves, and for every scene one line with its picture and its action. (2) Put the shared pieces in src/timeline/look/set/ (light, environment, materials, camera, standing photograph, lettering) with short notes on use in its README.md. (3) Finish these scenes completely as the example, in different places of the theme: {', '.join(ids)}. Sources and licences of every file you added at the end of look_notes.md.'''
 
 
 def brief_next(k, ids, done):
     return f'''{INTRO}
-This video has its own style for its photo scenes, made by the art director. Read _codex/look_notes.md, the components in src/timeline/look/ and look at the finished scenes full size (_codex/stills/; render more with tools/stills.mjs). Carry the same idea through these scenes, which are still tilted photo prints on a wall with little tags:
+The producer is replacing one kind of scene: the photo hung as a tilted print on a dark wall with little tags, the same in every video. These are yours:
 {listing(ids)}
 
-It must feel like one film by one hand: the same idea, materials, colours, lettering and way of moving. But it is not a template: forget the old layout, take the real photos and clips of the scene, the words being spoken and the facts in the labels, and compose each scene for its own sentence, as strong as the art director's best. If two scenes could swap their contents, one of them is not designed yet. The scenes already made are {', '.join(done)}; do not repeat one of their compositions.
+{WANT}
 
-Things happen on the spoken word that names them, with weight and intention, and something worth watching goes on until the cut. No jitter, no flicker, no endless floating. A serious story is never made jokey, and there is no gore.
+{RULES.format(stills=f'_codex/stills_b{k}')}
 
-{IMAGES}
-
-{HOUSE.format(audience=AUDIENCE, stills=f'_codex/stills_b{k}')}
-
-Other designers work in this folder at the same time on other scenes. Put your scenes in src/timeline/look/b{k}.tsx (more files: b{k}_*.tsx, public/look/b{k}_*), use the shared components but do not change them or anyone else's files, and edit the part files only with small patches. If a check fails in a file that is not yours, wait a minute and try again.
-
-Finish with _codex/look_notes_b{k}.md: one line per scene, and the source and licence of every file you added.'''
+YOUR PART:
+The world is already designed: read _codex/look_notes.md and src/timeline/look/set/, and look at the finished scenes ({', '.join(done[:6])}; stills in _codex/stills). Build your scenes in it. Treat the lines in the notes as a starting point and improve on them freely. Other designers work in this folder at the same time: do not change set/ or anyone else's files, put your scenes in src/timeline/look/b{k}.tsx (more files: b{k}_*.tsx, public/look/b{k}_*), and edit the part files only with small patches. If a check fails in a file that is not yours, wait a minute and try again. Finish with _codex/look_notes_b{k}.md: one line per scene, and the source and licence of every file you added.'''
 
 
 def brief_redo(ids, note):
     return f'''{INTRO}
-This video has its own style for its photo scenes: read _codex/look_notes.md, the components in src/timeline/look/ and look at the finished scenes (tools/stills.mjs). Work on these scenes again, in the same style:
+The photo scenes of this video are built in its own world: read _codex/look_notes.md and src/timeline/look/set/, and look at the finished scenes (stills in _codex/). Work on these scenes again, in the same world:
 {listing(ids)}
 
 What is wrong or missing:
-{note or 'they are still photo prints on a wall: design them in this style, each composed for its own sentence.'}
+{note or 'they are still photo prints on a wall: build them in this world.'}
 
-{IMAGES}
+{WANT}
 
-{HOUSE.format(audience=AUDIENCE, stills='_codex/stills_redo')}
+{RULES.format(stills='_codex/stills_redo')}
 
 Add a line per scene to _codex/look_notes.md.'''
 
@@ -174,7 +167,7 @@ def listing(ids):
     return '\n'.join(f'- {i} ({B[i][0].relative_to(ROOT)}, {B[i][1]}-{B[i][2]})' for i in ids)
 
 
-def codex(name, prompt):
+def codex(name, prompt, effort='high'):
     """one Codex run; (exit code, usage limit hit). At most SIDE at once on this machine, all videos together"""
     slots = Path.home() / '.cache/lookstyle'
     slots.mkdir(parents=True, exist_ok=True)
@@ -194,7 +187,7 @@ def codex(name, prompt):
     log, t0 = OUT / f'{name}.log', time.time()
     with lk, open(log, 'w') as f:
         try:
-            rc = subprocess.run([str(CODEX), 'exec', '-m', 'gpt-6.3-astra', '-c', 'model_reasoning_effort=high',
+            rc = subprocess.run([str(CODEX), 'exec', '-m', 'gpt-6.3-astra', '-c', f'model_reasoning_effort={effort}',
                                  '--dangerously-bypass-approvals-and-sandbox', '--skip-git-repo-check', '-C', str(ROOT), '-'],
                                 input=prompt, text=True, stdout=f, stderr=subprocess.STDOUT, timeout=75 * 60).returncode
         except subprocess.TimeoutExpired:
@@ -241,7 +234,7 @@ def main():
     ap.add_argument('ids', nargs='*')
     ap.add_argument('--note', default='')
     ap.add_argument('--list', action='store_true')
-    ap.add_argument('--first', action='store_true', help='stop after the first 8 scenes (to show the style before the rest)')
+    ap.add_argument('--first', action='store_true', help='stop after the first 3 scenes (to show the style before the rest)')
     a = ap.parse_args()
     ids = photo_scenes()
     if a.list:
@@ -293,11 +286,11 @@ def main():
         return
     rest = photo_scenes()
     done = [i for i in ids if i not in rest] or ['(see the notes)']
-    n = max(1, round(len(rest) / BATCH)) if rest else 0
+    n = -(-len(rest) // BATCH)
     cut = [rest[len(rest) * k // n:len(rest) * (k + 1) // n] for k in range(n)]
     k0 = 1 + max([int(m.group(1)) for p in LOOK.glob('b*.tsx') if (m := re.match(r'b(\d+)', p.stem))], default=0)
     with ThreadPoolExecutor(SIDE) as ex:
-        res = list(ex.map(lambda t: codex(f'look_b{t[0]}', brief_next(t[0], t[1], done)), enumerate(cut, k0)))
+        res = list(ex.map(lambda t: codex(f'look_b{t[0]}', brief_next(t[0], t[1], done), NEXT_EFFORT), enumerate(cut, k0)))
     finish(before, ids, 'limit' if any(limit for _, limit in res) else 'ok')
 
 

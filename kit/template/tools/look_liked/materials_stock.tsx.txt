@@ -1,0 +1,272 @@
+import React, {useMemo} from 'react';
+import {useLoader} from '@react-three/fiber';
+import {staticFile} from 'remotion';
+import * as T from 'three';
+import type {Point} from './index';
+
+const stock = (file:string) => staticFile('look/stock/'+file);
+export type Room = 'loft'|'jetty'|'pier';
+
+// Linear, prefiltered HDR radiance. Match r178's CubeUV layout, including
+// the extra 16px tiles for rough surfaces. No runtime PMREM pass.
+class ProbeLoader extends T.Loader<T.DataTexture> {
+  load(url:string, done:(t:T.DataTexture)=>void, progress?:(e:ProgressEvent)=>void, error?:(e:unknown)=>void) {
+    new T.FileLoader(this.manager).setResponseType('arraybuffer').load(url, data=>{
+      const tex=new T.DataTexture(new Uint16Array(data as ArrayBuffer),384,512,T.RGBAFormat,T.HalfFloatType);
+      tex.minFilter=tex.magFilter=T.LinearFilter;
+      tex.mapping=T.CubeUVReflectionMapping;
+      tex.needsUpdate=true;
+      done(tex);
+    },progress,error);
+  }
+}
+export const useProbe=(room:Room)=>useLoader(ProbeLoader,stock(room+'.bin'));
+
+// map family, reflectance tint, conductor fraction, roughness gain,
+// tangent normal gain, repeat length in set units
+const finishes={
+  rose: ['rose','#cddcee',0,.73,.40,1990],
+  heart: ['rose','#abb4c1',0,.65,.41,1990],
+  walnut: ['walnut','#c4c7d2',0,.85,.38,1995],
+  drum: ['coat','#353938',0,1.08,.44,1150],
+  red: ['coat','#b63422',0,.82,.39,625],
+  ochre: ['coat','#b17c34',0,1.19,.60,1440],
+  amber: ['coat','#994f27',0,1.16,.62,1240],
+  zinc: ['zinc','#9ab0bb',.86,1.08,.44,831],
+  iron: ['zinc','#686461',.79,1.19,.67,920],
+  steel: ['turned','#f2f6fa',.98,.60,.44,820],
+  bronze: ['turned','#e8b682',.97,.78,.62,860],
+  patina: ['turned','#987450',.95,.94,.69,860],
+  brass: ['turned','#edc080',.99,.61,.41,710],
+  nickel: ['turned','#fff3d8',.97,.49,.35,890],
+} as const;
+
+// Coat failures are confined to exposed arrises. The two sides of each
+// scratch differ: dark iron oxide at the margin, metal at the fresh cut.
+const enamel= /* glsl */ `
+  vec2 dist = cut.zw - abs(cut.xy);
+  float d = min(dist.x,dist.y);
+  // Broad areas of chalked pigment, with smoother, darker patches
+  // where fingers have repeatedly caught the rolled lip.
+  vec3 field = texture2D(roughnessMap,vRoughnessMapUv*.61,3.).rgb;
+  float chalk = smoothstep(.34,.69,field.b*.74+texelRoughness.b*.26);
+  float polish = (1.-smoothstep(2.,21.,d))*smoothstep(.38,.65,field.r);
+  diffuseColor.rgb *= mix(vec3(.71,.64,.59),vec3(1.13,1.18,1.39),chalk)*(1.-.33*polish);
+  roughnessFactor = clamp(roughnessFactor+.17*chalk-.21*polish,.32,.94);
+  float knock = texelRoughness.r + .36 * (texture2D(roughnessMap,vRoughnessMapUv*3.1).r-.5);
+  float loss = knock - .535 - max(d-1.0,0.)*.050;
+  float chip = smoothstep(.055,.105,loss);
+  float bright = smoothstep(.18,.37,loss+.18-texelRoughness.b*.33);
+  diffuseColor.rgb *= 1.0 - .52*smoothstep(-.075,.07,loss);
+  diffuseColor.rgb = mix(diffuseColor.rgb,mix(vec3(.054,.024,.011),vec3(.39,.35,.29),bright),chip);
+  metalnessFactor = chip*(.14+.85*bright);
+  roughnessFactor = mix(roughnessFactor,.88-.60*bright,chip);
+`;
+
+const timber= /* glsl */ `
+  // Cross-cuts have pores and curved growth rings instead of long fibres.
+  if (cut.z < 0.) {
+    vec2 p = cut.xy;
+    float radial = length(p + vec2(63.,216.));
+    float phase = radial*.88 + sin(radial*.24) + .47*sin(p.x*.081) + texelRoughness.g;
+    diffuseColor.rgb *= .74 + .15*sin(phase) - .11*pow(.5+.5*cos(phase),6.);
+    roughnessFactor += .115;
+  }
+`;
+
+const maps=(family:string)=>['','-n','-r'].map(s=>stock(family+s+'.jpg'));
+
+// Queue families together from a canvas child, before useLoader suspends.
+export const queueStock=(...kinds:(keyof typeof finishes)[])=>{
+  for(const kind of kinds) useLoader.preload(T.TextureLoader,maps(finishes[kind][0]));
+};
+
+export const useStock=(kind:keyof typeof finishes)=>{
+  const [family,color,metalness,roughness,bump,span]=finishes[kind];
+  const [map,normalMap,roughnessMap]=useLoader(T.TextureLoader,maps(family));
+  return useMemo(()=>{
+    map.colorSpace=T.SRGBColorSpace;
+    for(const t of [map,normalMap,roughnessMap]) t.wrapS=t.wrapT=T.RepeatWrapping;
+    if(family==='rose') map.anisotropy=4;
+    const wood=family==='rose'||family==='walnut';
+    const m=new T.MeshStandardMaterial({name:kind,color,metalness,roughness,map,normalMap,roughnessMap,
+      normalScale:new T.Vector2(bump,bump)});
+    m.userData={span,wood};
+    const treatment=wood?timber:kind==='ochre'||kind==='amber'?enamel:'';
+    if(treatment){
+      m.customProgramCacheKey=()=>wood?'crosscut':'enamel';
+      m.onBeforeCompile=s=>{
+        s.vertexShader='attribute vec4 faceCut; varying vec4 cut;\n'+s.vertexShader.replace(
+          '#include <begin_vertex>','#include <begin_vertex>\n cut = faceCut;');
+        s.fragmentShader='varying vec4 cut;\n'+s.fragmentShader.replace(
+          '#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n'+treatment);
+      };
+    }
+    return m;
+  },[kind,family,color,metalness,roughness,bump,span,map,normalMap,roughnessMap]);
+};
+
+// A second, non-repeating UV set registers a Cycles visibility bake to a
+// fixed assembly. Share its base maps and shader with unbaked pieces.
+export const useBaked=(kind:keyof typeof finishes,bake:'panel'|'stile')=>{
+  const aoMap=useLoader(T.TextureLoader,stock(bake+'.png'));
+  const base=useStock(kind);
+  return useMemo(()=>{
+    aoMap.channel=1;
+    const m=base.clone();
+    m.aoMap=aoMap;
+    m.userData.bake=bake;
+    m.onBeforeCompile=base.onBeforeCompile;
+    m.customProgramCacheKey=base.customProgramCacheKey;
+    return m;
+  },[aoMap,base,bake]);
+};
+
+// Project the footprint onto its support. Approximate the cosine-weighted
+// fraction of sky blocked by a vertical wall at distance d and height h.
+// The circular version also works inside recesses, e.g. under a bezel.
+export const Occlusion=({at,w,h=w,depth,round=false,inset=false,strength=1}:{
+  at:Point;w:number;h?:number;depth:number;round?:boolean;inset?:boolean;strength?:number;
+})=>{
+  const pad=inset?0:depth*2;
+  const uniforms=useMemo(()=>({
+    halfSize:{value:new T.Vector2(w/2,h/2)},rise:{value:depth},amount:{value:strength},
+    circle:{value:round},inside:{value:inset},
+  }),[w,h,depth,strength,round,inset]);
+  return <mesh position={at} renderOrder={-1}>
+    <planeGeometry args={[w+2*pad,h+2*pad]}/>
+    <shaderMaterial transparent depthWrite={false} uniforms={uniforms}
+      vertexShader={`varying vec2 p;
+        void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`}
+      fragmentShader={`varying vec2 p;
+        uniform vec2 halfSize;
+        uniform float rise,amount;
+        uniform bool circle,inside;
+        void main(){
+          vec2 offset=abs(p)-halfSize;
+          float d=circle?length(p)-halfSize.x:length(max(offset,0.))+min(max(offset.x,offset.y),0.);
+          if(inside) {if(d>0.)discard; d=-d;}
+          float f=max(0.,d)/rise;
+          float shade=.5*(1.-f*inversesqrt(1.+f*f))*(1.-smoothstep(1.,2.,f));
+          gl_FragColor=vec4(.023,.013,.008,amount*shade);
+        }`}/>
+  </mesh>;
+};
+
+// A domed slotted head with a separate seating washer.
+export const Fastener=({at,r,mat,slot}:{at:Point;r:number;mat:T.Material;slot:T.Material})=>{
+  const geometry=useMemo(()=>new T.LatheGeometry([
+    [0,0],[1,0],[1,.09],[.97,.15],[.77,.16],[.73,.19],[.71,.31],[.6,.41],[.38,.49],[0,.51]
+  ].map(([x,y])=>new T.Vector2(x,y)),32),[]);
+  return <group position={at} rotation-z={at[0]*.032+at[1]*.03}>
+    <Occlusion round at={[0,0,.1]} w={2*r} depth={.46*r} strength={.9}/>
+    <mesh geometry={geometry} rotation-x={Math.PI/2} material={mat} scale={r} castShadow receiveShadow/>
+    <mesh position-z={r*.51} material={slot} rotation-y={.035}><boxGeometry args={[r*1.14,r*.13,r*.048]}/></mesh>
+  </group>;
+};
+
+export const useSpunFace=(face:T.Texture,normalMap:T.Texture,roughnessMap:T.Texture)=>
+  useMemo(()=>{
+    const m=new T.MeshPhysicalMaterial({map:face,normalMap,roughnessMap,metalness:.51,roughness:.86,anisotropy:.72});
+    // Spun dial: the long axis of the specular lobe follows each radius.
+    m.onBeforeCompile=s=>{
+      s.fragmentShader=s.fragmentShader.replace('#include <lights_physical_fragment>',
+        T.ShaderChunk.lights_physical_fragment.replace('vec2 anisotropyV = anisotropyVector;',
+          'vec2 anisotropyV = normalize(vMapUv-.5)*length(anisotropyVector);'));
+    };
+    return m;
+  },[face,normalMap,roughnessMap]);
+
+// Additional workbench materials. The span is the width of one scan in
+// set units. The colour, tangent normal and roughness share one unwrap.
+const samples={
+  ash:   ['ash','#bfc1bd',0,.93,.53,2000],
+  oak:   ['oak','#b5ada4',0,1.12,.34,3660],
+  smoked:['oak','#807c7e',0,.82,.38,3660],
+  teak:  ['teak','#967c6e',0,.62,.49,2000],
+  welt:  ['teak','#705b50',0,.71,.37,2000],
+  palm:  ['hide','#395750',0,1.02,.52,800],
+  binding:['hide','#173b3c',0,1.04,.46,800],
+  rag:   ['rag','#fffaf0',0,1.09,.39,1024],
+  vellum:['rag','#f5e5c7',0,1.15,.62,1024],
+  buff:  ['rag','#ffdda3',0,1.04,.66,768],
+  eraser:['rag','#2c2d2b',0,1.05,.74,412],
+  seal:  ['vulcan','#ebe9e5',0,1.22,.39,594],
+  flex:  ['vulcan','#c6c7cb',0,.86,.27,481],
+  wall:  ['coat','#374951',0,1.21,.47,1780],
+  slate: ['coat','#38565d',0,1.18,.52,1510],
+  oxide: ['coat','#933724',0,1.07,.56,1250],
+  signal:['coat','#963525',0,1.01,.57,970],
+  yellow:['coat','#b07931',0,1.23,.76,1340],
+  blue:  ['coat','#155493',0,1.36,.96,214],
+  shell: ['coat','#24282a',.18,1.09,.39,480],
+  guide: ['turned','#778084',.9,.81,.56,1090],
+  pewter:['turned','#c2c8ce',.92,.93,.24,844],
+  spring:['turned','#f1be7a',.95,.72,.36,503],
+} as const;
+type Sample=keyof typeof samples;
+const work=(file:string)=>staticFile('look/r19_a/'+file);
+const sampleMaps=(name:Sample)=>{
+  const family=samples[name][0];
+  return family==='coat'||family==='turned'?maps(family):['','-n','-r'].map(s=>work(family+s+'.jpg'));
+};
+export const prepare=(...list:Sample[])=>{
+  for(const name of list) useLoader.preload(T.TextureLoader,sampleMaps(name));
+};
+
+export const useSample=(name:Sample)=>{
+  const [family,color,metalness,roughness,bump,span]=samples[name];
+  const [map,normalMap,roughnessMap]=useLoader(T.TextureLoader,sampleMaps(name));
+  return useMemo(()=>{
+    map.colorSpace=T.SRGBColorSpace;
+    const wood=family==='oak'||family==='ash'||family==='teak';
+    for(const t of [map,normalMap,roughnessMap]){
+      t.wrapS=t.wrapT=T.RepeatWrapping;
+      if(family==='teak'&&t===map)t.anisotropy=3;
+    }
+    const m=new T.MeshStandardMaterial({name,color,metalness,roughness,map,normalMap,roughnessMap,
+      normalScale:new T.Vector2(bump,bump)});
+    m.userData={span,wood};
+    // Only the hand-operated pieces have broken paint. The broad fixed
+    // panels retain their rolled factory finish all the way to the edges.
+    const film=name==='oxide'||name==='signal'||name==='yellow';
+    if(wood||film){
+      m.customProgramCacheKey=()=>wood?'crosscut':'enamel';
+      m.onBeforeCompile=s=>{
+        s.vertexShader='attribute vec4 faceCut; varying vec4 cut;\n'+s.vertexShader.replace(
+          '#include <begin_vertex>','#include <begin_vertex>\n cut = faceCut;');
+        s.fragmentShader='varying vec4 cut;\n'+s.fragmentShader.replace(
+          '#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n'+(wood?timber:enamel));
+      };
+    }
+    if(name==='pewter'||name==='slate'||name==='wall'){
+      // Quiet the oxide staining on sheet stock. Keep the fine direction
+      // of the brushing, and avoid mirror-bright pits in cast paint.
+      m.customProgramCacheKey=()=>'sheet';
+      m.onBeforeCompile=s=>{
+        s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>',`
+          #include <roughnessmap_fragment>
+          diffuseColor.rgb=mix(diffuseColor.rgb,diffuse*.71,.51);
+          roughnessFactor=mix(roughnessFactor,metalness>.5?.395:.69,.6);
+        `);
+      };
+    }
+    return m;
+  },[name,map,normalMap,roughnessMap,family,color,metalness,roughness,bump,span]);
+};
+
+export const usePanel=(name:Sample,bake:'switch'|'receiver'|'queue'|'feeder')=>{
+  const base=useSample(name);
+  const aoMap=useLoader(T.TextureLoader,work(bake+'.png'));
+  return useMemo(()=>{
+    aoMap.channel=1;
+    const m=base.clone();
+    m.userData.bake=bake;
+    m.aoMap=aoMap;
+    m.onBeforeCompile=base.onBeforeCompile;
+    m.customProgramCacheKey=base.customProgramCacheKey;
+    return m;
+  },[base,bake,aoMap]);
+};
+
+export const useHall=()=>useLoader(ProbeLoader,work('hall.bin'));
