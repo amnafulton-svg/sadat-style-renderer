@@ -124,13 +124,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: .github/scripts
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: chunk-${{ matrix.stem }}-*
-          merge-multiple: true
-          path: chunks
-          run-id: ${{ inputs.chunks_from_run || github.run_id }}
-          github-token: ${{ github.token }}
+      # gh, not actions/download-artifact: that one fetched only 100 of 120 chunks (America Owed More, 2026-12-29)
+      - name: Download chunks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "${{ inputs.chunks_from_run || github.run_id }}" --repo "$GITHUB_REPOSITORY" --pattern "chunk-${{ matrix.stem }}-*" --dir chunks
       - name: Install FFmpeg
         run: bash .github/scripts/ffmpeg.sh
       - name: Stitch chunks and add sound
